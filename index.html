@@ -269,7 +269,7 @@
     }
 
     /* =========================================================================
-       5. AUTHENTICATION / WELCOME SCREEN
+       5. API KEY SETUP SCREEN
        ========================================================================= */
     .auth-screen {
       z-index: 40;
@@ -335,32 +335,6 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .auth-tabs {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 4px;
-      padding: 4px;
-      border-radius: 14px;
-      background-color: var(--bg-elevated);
-      margin-bottom: 16px;
-    }
-
-    .auth-tab-btn {
-      padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      transition: background-color 0.18s ease, color 0.18s ease;
-    }
-
-    .auth-tab-btn.is-active {
-      background-color: var(--bg-card);
-      color: var(--text-primary);
-      font-weight: 600;
-      box-shadow: var(--shadow-sm);
-    }
-
     .btn-get-api-key {
       width: 100%;
       padding: 11px 14px;
@@ -376,66 +350,6 @@
       gap: 7px;
       text-decoration: none;
       margin-bottom: 10px;
-    }
-
-    .saved-accounts-wrap {
-      margin-bottom: 16px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .section-eyebrow {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .saved-accounts-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 132px;
-      overflow-y: auto;
-    }
-
-    .saved-account-chip {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      text-align: left;
-    }
-
-    .saved-account-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .saved-account-meta {
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .saved-account-action {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent-blue);
-      flex-shrink: 0;
     }
 
     .form-group {
@@ -464,45 +378,6 @@
     .form-input:focus {
       border-color: var(--accent-blue);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
-    }
-
-    .password-field-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .password-field-wrap .form-input {
-      padding-right: 44px;
-    }
-
-    .password-eye-btn {
-      position: absolute;
-      right: 8px;
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-secondary);
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin: 4px 0 16px;
-      user-select: none;
-      cursor: pointer;
-    }
-
-    .checkbox-row input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent-blue);
     }
 
     .btn-pill-primary {
@@ -570,7 +445,7 @@
       pointer-events: auto;
     }
 
-    /* Sidebar Drawer (Closed by default on both desktop and mobile) */
+    /* Sidebar Drawer */
     .sidebar {
       position: fixed;
       top: 0;
@@ -797,67 +672,6 @@
       border-radius: 12px;
       font-size: 14px;
       color: var(--text-secondary);
-    }
-
-    .account-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 14px;
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .account-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .avatar-circle {
-      width: 30px;
-      height: 30px;
-      border-radius: 9999px;
-      background-color: var(--accent-primary);
-      color: var(--accent-primary-text);
-      font-size: 12px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .account-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .account-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .logout-btn {
-      padding: 7px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
     }
 
     /* =========================================================================
@@ -1192,16 +1006,6 @@
       font-weight: 500;
       color: var(--text-primary);
       line-height: 1.45;
-    }
-
-    .guest-chip {
-      padding: 2px 8px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 500;
-      background-color: var(--bg-elevated);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
     }
 
     .messages-viewport {
@@ -1590,6 +1394,40 @@
       opacity: 0.25;
     }
 
+    /* Animated Scroll-to-Bottom Button */
+    .scroll-to-bottom-btn {
+      position: absolute;
+      left: 50%;
+      bottom: calc(82px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(14px) scale(0.88);
+      z-index: 19;
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease,
+                  transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background-color 0.18s ease;
+    }
+
+    .scroll-to-bottom-btn.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .scroll-to-bottom-btn:active {
+      transform: translateX(-50%) translateY(0) scale(0.92);
+    }
+
     /* =========================================================================
        9. SETTINGS MODAL & TOASTS
        ========================================================================= */
@@ -1917,7 +1755,7 @@
       <!-- Chat List -->
       <div id="chat-list" class="chat-list"></div>
 
-      <!-- Sidebar Footer (Settings only, no account card or sign out) -->
+      <!-- Sidebar Footer (Install App + Settings) -->
       <div class="sidebar-footer">
         <button id="btn-install-pwa" type="button" onclick="window.DragonApp && window.DragonApp.triggerPwaInstall()" class="sidebar-action-btn btn-spring hover-elevate hidden">
           <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
@@ -1938,7 +1776,7 @@
 
     <!-- Main Chat Area -->
     <main class="main-column">
-      <!-- Top Header (No logo, interactive DragonAI / DragonAI Learn mode dropdown) -->
+      <!-- Top Header -->
       <header class="top-header">
         <div class="header-left">
           <button id="btn-open-sidebar" type="button" onclick="window.DragonApp && window.DragonApp.toggleSidebar()" aria-label="Toggle sidebar" title="Toggle sidebar" class="icon-btn btn-spring hover-elevate">
@@ -1988,7 +1826,7 @@
       <div id="messages-viewport" class="messages-viewport">
         <div class="messages-container">
 
-          <!-- Empty State (No logo) -->
+          <!-- Empty State -->
           <div id="empty-state" class="empty-state anim-fade-up">
             <div id="learn-empty-banner" class="learn-banner hidden">
               <span id="learn-banner-text">DragonAI Learn · Interactive Study Mode</span>
@@ -2023,7 +1861,14 @@
         </div>
       </div>
 
-      <!-- Frosted Glass Bottom Dock & Pill Composer (No text below) -->
+      <!-- Animated Scroll-to-Bottom Button -->
+      <button id="btn-scroll-bottom" type="button" onclick="window.DragonApp && window.DragonApp.scrollToBottomSmooth()" aria-label="Scroll to bottom" title="Scroll to bottom" class="scroll-to-bottom-btn hover-elevate">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"/>
+        </svg>
+      </button>
+
+      <!-- Frosted Glass Bottom Dock & Pill Composer -->
       <div class="composer-dock">
         <div class="composer-inner">
           <div id="attachments-bar" class="attachments-bar hidden"></div>
@@ -2081,6 +1926,19 @@
             </div>
           </div>
           <button id="toggle-enter-send" type="button" role="switch" aria-checked="false" onclick="window.DragonApp && window.DragonApp.toggleEnterToSend()" class="switch-btn">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
+        <!-- Setting 1B: Scroll-to-Bottom Floating Arrow Button -->
+        <div class="setting-row">
+          <div>
+            <div id="lbl-scroll-arrow" class="setting-label">Show scroll-to-bottom button</div>
+            <div id="desc-scroll-arrow" class="setting-desc">
+              Show a floating arrow button above the message bar to jump to the latest message.
+            </div>
+          </div>
+          <button id="toggle-scroll-arrow" type="button" role="switch" aria-checked="true" onclick="window.DragonApp && window.DragonApp.toggleScrollArrow()" class="switch-btn">
             <span class="switch-knob"></span>
           </button>
         </div>
@@ -2287,17 +2145,18 @@
       function loadGlobalPrefs() {
         try {
           var raw = readLS(GLOBAL_KEY);
-          if (!raw) return { theme: readLS(THEME_KEY) || 'system', language: 'en', enterToSend: false, apiKey: '', systemPrompt: '' };
+          if (!raw) return { theme: readLS(THEME_KEY) || 'system', language: 'en', enterToSend: false, showScrollArrow: true, apiKey: '', systemPrompt: '' };
           var parsed = JSON.parse(raw);
           return {
             theme: parsed.theme || readLS(THEME_KEY) || 'system',
             language: parsed.language === 'mk' ? 'mk' : 'en',
             enterToSend: Boolean(parsed.enterToSend),
+            showScrollArrow: parsed.showScrollArrow === undefined ? true : Boolean(parsed.showScrollArrow),
             apiKey: parsed.apiKey || '',
             systemPrompt: parsed.systemPrompt || ''
           };
         } catch (e) {
-          return { theme: 'system', language: 'en', enterToSend: false, apiKey: '', systemPrompt: '' };
+          return { theme: 'system', language: 'en', enterToSend: false, showScrollArrow: true, apiKey: '', systemPrompt: '' };
         }
       }
 
@@ -2306,7 +2165,6 @@
         writeLS(GLOBAL_KEY, JSON.stringify(prefs));
       }
 
-      // Loads local store and automatically preserves/migrates any chats & settings from prior versions
       function loadOrMigrateLocalStore() {
         var existingRaw = readLS(LOCAL_DATA_KEY);
         if (existingRaw) {
@@ -2322,7 +2180,6 @@
           } catch (e) {}
         }
 
-        // Preserve existing chats, API key, and settings from prior account vault if present
         var vault = loadVault();
         var mergedChats = [];
         var seenIds = {};
@@ -2364,6 +2221,7 @@
           theme: (recoveredSettings && recoveredSettings.theme) || gPrefs.theme || 'system',
           language: (recoveredSettings && recoveredSettings.language === 'mk') ? 'mk' : (gPrefs.language === 'mk' ? 'mk' : 'en'),
           enterToSend: recoveredSettings ? Boolean(recoveredSettings.enterToSend) : Boolean(gPrefs.enterToSend),
+          showScrollArrow: (recoveredSettings && recoveredSettings.showScrollArrow !== undefined) ? Boolean(recoveredSettings.showScrollArrow) : (gPrefs.showScrollArrow === undefined ? true : Boolean(gPrefs.showScrollArrow)),
           apiKey: recoveredApiKey || gPrefs.apiKey || '',
           systemPrompt: (recoveredSettings && recoveredSettings.systemPrompt) || gPrefs.systemPrompt || ''
         };
@@ -2389,7 +2247,7 @@
       var initSettings = initialStore.settings || globalPrefs;
 
       var state = {
-        mode: 'standard', // 'standard' | 'learn'
+        mode: 'standard',
         chats: initialStore.chats || [],
         activeChatId: null,
         searchQuery: '',
@@ -2405,6 +2263,7 @@
           theme: initSettings.theme || 'system',
           language: initSettings.language === 'mk' ? 'mk' : 'en',
           enterToSend: Boolean(initSettings.enterToSend),
+          showScrollArrow: initSettings.showScrollArrow === undefined ? true : Boolean(initSettings.showScrollArrow),
           apiKey: initSettings.apiKey || '',
           systemPrompt: initSettings.systemPrompt || ''
         }
@@ -2434,6 +2293,8 @@
           settingsTitle: 'Settings',
           enterSendLabel: 'Press Enter to send message',
           enterSendDesc: 'Off by default so Enter inserts a new line and you click Send to submit.',
+          scrollArrowLabel: 'Show scroll-to-bottom button',
+          scrollArrowDesc: 'Show a floating arrow button above the message bar to jump to the latest message.',
           languageLabel: 'Language',
           appearanceLabel: 'Appearance',
           themeSystem: 'System',
@@ -2504,6 +2365,8 @@
           settingsTitle: 'Поставки',
           enterSendLabel: 'Притисни Enter за испраќање порака',
           enterSendDesc: 'Исклучено стандардно за Enter да додава нов ред, а испраќањето да оди преку копчето.',
+          scrollArrowLabel: 'Копче за лизгање до дното',
+          scrollArrowDesc: 'Прикажи лебдечко копче со стрелка надолу над полето за порака.',
           languageLabel: 'Јазик',
           appearanceLabel: 'Изглед',
           themeSystem: 'Системски',
@@ -2591,6 +2454,7 @@
       var emptySubtitleEl = document.getElementById('empty-subtitle');
       var suggestionsGridEl = document.getElementById('suggestions-grid');
       var messagesListEl = document.getElementById('messages-list');
+      var btnScrollBottomEl = document.getElementById('btn-scroll-bottom');
 
       var pillBarEl = document.getElementById('pill-bar');
       var chatInputEl = document.getElementById('chat-input');
@@ -2607,6 +2471,7 @@
       var renameChatInputEl = document.getElementById('rename-chat-input');
       var importDataInputEl = document.getElementById('import-data-input');
       var toggleEnterSendBtn = document.getElementById('toggle-enter-send');
+      var toggleScrollArrowBtn = document.getElementById('toggle-scroll-arrow');
       var inputApiKeyEl = document.getElementById('input-api-key');
       var btnToggleKeyVis = document.getElementById('btn-toggle-key-vis');
       var inputSystemPromptEl = document.getElementById('input-system-prompt');
@@ -2755,6 +2620,20 @@
         registerPwaManifestAndWorker('IMG_7732.png');
       }
 
+      function updateIosInstallButtonVisibility() {
+        try {
+          var isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          var isStandalone = Boolean(window.navigator.standalone) ||
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+          if (isIos && !isStandalone && btnInstallPwa) {
+            btnInstallPwa.classList.remove('hidden');
+          }
+        } catch (e) {}
+      }
+
+      updateIosInstallButtonVisibility();
+
       var iconSource = document.getElementById('app-icon-source');
       if (iconSource) {
         if (iconSource.complete) {
@@ -2852,6 +2731,7 @@
           theme: state.settings.theme,
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
         });
@@ -2907,6 +2787,8 @@
         setText('settings-modal-title', t('settingsTitle'));
         setText('lbl-enter-send', t('enterSendLabel'));
         setText('desc-enter-send', t('enterSendDesc'));
+        setText('lbl-scroll-arrow', t('scrollArrowLabel'));
+        setText('desc-scroll-arrow', t('scrollArrowDesc'));
         setText('lbl-language', t('languageLabel'));
         setText('lbl-appearance', t('appearanceLabel'));
         setText('seg-theme-system', t('themeSystem'));
@@ -2945,6 +2827,7 @@
           theme: state.settings.theme,
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
         });
@@ -3085,6 +2968,7 @@
             theme: state.settings.theme,
             language: state.settings.language,
             enterToSend: state.settings.enterToSend,
+            showScrollArrow: state.settings.showScrollArrow,
             apiKey: state.settings.apiKey,
             systemPrompt: state.settings.systemPrompt
           },
@@ -3095,6 +2979,9 @@
 
       function enterMainWorkspace() {
         toggleEnterSendBtn.setAttribute('aria-checked', String(state.settings.enterToSend));
+        if (toggleScrollArrowBtn) {
+          toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
+        }
         inputApiKeyEl.value = state.settings.apiKey || '';
         inputSystemPromptEl.value = state.settings.systemPrompt || '';
 
@@ -3121,6 +3008,7 @@
           theme: state.settings.theme,
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
         });
@@ -3622,18 +3510,119 @@
       }
 
       // =======================================================================
-      // 12. RENDER MESSAGE THREAD
+      // 12. RENDER MESSAGE THREAD & SCROLL CONTROLS
       // =======================================================================
-      function scrollToBottom() {
-        messagesViewport.scrollTop = messagesViewport.scrollHeight;
+      function updateScrollBottomVisibility() {
+        if (!btnScrollBottomEl || !messagesViewport) return;
+        var chat = getActiveChat();
+        var hasMessages = Boolean(chat && Array.isArray(chat.messages) && chat.messages.length > 0);
+        if (!state.settings.showScrollArrow || !hasMessages) {
+          btnScrollBottomEl.classList.remove('is-visible');
+          return;
+        }
+        var distanceFromBottom = messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight;
+        if (distanceFromBottom > 90) {
+          btnScrollBottomEl.classList.add('is-visible');
+        } else {
+          btnScrollBottomEl.classList.remove('is-visible');
+        }
       }
 
-      function renderActiveChat() {
+      function scrollToBottom() {
+        if (!messagesViewport) return;
+        messagesViewport.scrollTop = messagesViewport.scrollHeight;
+        updateScrollBottomVisibility();
+      }
+
+      function scrollToBottomSmooth() {
+        if (!messagesViewport) return;
+        try {
+          messagesViewport.scrollTo({ top: messagesViewport.scrollHeight, behavior: 'smooth' });
+        } catch (e) {
+          messagesViewport.scrollTop = messagesViewport.scrollHeight;
+        }
+        setTimeout(updateScrollBottomVisibility, 260);
+      }
+
+      if (messagesViewport) {
+        messagesViewport.addEventListener('scroll', updateScrollBottomVisibility, { passive: true });
+      }
+
+      function attachLongPressCopy(targetEl, getTextFn) {
+        if (!targetEl) return;
+        var pressTimer = null;
+        var startX = 0;
+        var startY = 0;
+
+        var clearTimer = function () {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        };
+
+        targetEl.addEventListener('touchstart', function (e) {
+          if (!e.touches || e.touches.length !== 1) return;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          clearTimer();
+          pressTimer = setTimeout(function () {
+            pressTimer = null;
+            var txt = getTextFn();
+            if (txt && txt.trim()) {
+              copyTextSafe(txt);
+            }
+          }, 520);
+        }, { passive: true });
+
+        targetEl.addEventListener('touchmove', function (e) {
+          if (!pressTimer || !e.touches || e.touches.length !== 1) return;
+          var dx = Math.abs(e.touches[0].clientX - startX);
+          var dy = Math.abs(e.touches[0].clientY - startY);
+          if (dx > 12 || dy > 12) {
+            clearTimer();
+          }
+        }, { passive: true });
+
+        targetEl.addEventListener('touchend', clearTimer, { passive: true });
+        targetEl.addEventListener('touchcancel', clearTimer, { passive: true });
+
+        targetEl.addEventListener('mousedown', function (e) {
+          if (e.button !== 0) return;
+          startX = e.clientX;
+          startY = e.clientY;
+          clearTimer();
+          pressTimer = setTimeout(function () {
+            pressTimer = null;
+            var txt = getTextFn();
+            if (txt && txt.trim()) {
+              copyTextSafe(txt);
+            }
+          }, 550);
+        });
+
+        targetEl.addEventListener('mousemove', function (e) {
+          if (!pressTimer) return;
+          if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+            clearTimer();
+          }
+        });
+
+        targetEl.addEventListener('mouseup', clearTimer);
+        targetEl.addEventListener('mouseleave', clearTimer);
+      }
+
+      function renderActiveChat(options) {
+        var opts = options || {};
+        var preserveScroll = Boolean(opts.preserveScroll);
+        var savedScrollTop = messagesViewport ? messagesViewport.scrollTop : 0;
+
         var chat = getActiveChat();
         if (!chat || !chat.messages || chat.messages.length === 0) {
           emptyStateEl.classList.remove('hidden');
           messagesListEl.classList.add('hidden');
           messagesListEl.innerHTML = '';
+          updateScrollBottomVisibility();
           return;
         }
 
@@ -3662,7 +3651,12 @@
           messagesListEl.appendChild(buildMessageNode(msg, isLast));
         }
 
-        scrollToBottom();
+        if (preserveScroll && messagesViewport) {
+          messagesViewport.scrollTop = savedScrollTop;
+          updateScrollBottomVisibility();
+        } else {
+          scrollToBottom();
+        }
       }
 
       function computeLearnChatStats(chat) {
@@ -3756,7 +3750,7 @@
                     if (typeof qItem.selectedIndex === 'number') return;
                     qItem.selectedIndex = optIdx;
                     syncStateToStorage();
-                    renderActiveChat();
+                    renderActiveChat({ preserveScroll: true });
                   });
 
                   optsWrap.appendChild(btn);
@@ -3808,7 +3802,7 @@
               cardBtn.addEventListener('click', function () {
                 fc.flipped = !fc.flipped;
                 syncStateToStorage();
-                renderActiveChat();
+                renderActiveChat({ preserveScroll: true });
               });
 
               fcGrid.appendChild(cardBtn);
@@ -3878,6 +3872,7 @@
             var bubble = document.createElement('div');
             bubble.className = 'user-bubble';
             bubble.textContent = msg.text;
+            attachLongPressCopy(bubble, function () { return msg.text || ''; });
             row.appendChild(bubble);
           }
         } else {
@@ -3894,6 +3889,10 @@
           if (msg.studyData && !(state.isGenerating && isLast)) {
             var deckNode = renderStudyDeckNode(msg);
             if (deckNode) body.appendChild(deckNode);
+          }
+
+          if (msg.text && !(state.isGenerating && isLast)) {
+            attachLongPressCopy(body, function () { return msg.text || ''; });
           }
 
           row.appendChild(body);
@@ -3942,7 +3941,6 @@
               /\.(txt|md|csv|json|js|ts|py|html|css|xml|yaml|yml)$/i.test(lowerName)
             );
 
-            // Normalize MIME type so Gemini Vision/Document API always recognizes the file
             var resolvedMime = file.type || '';
             if (!resolvedMime || resolvedMime === 'application/octet-stream') {
               if (/\.png$/i.test(lowerName)) resolvedMime = 'image/png';
@@ -3968,7 +3966,6 @@
                 }
               }
 
-              // Downscale very large photos slightly on canvas if > 3.5MB so cloud vision requests never fail payload limits
               if (isImage && base64.length > 3500000) {
                 var imgObj = new Image();
                 imgObj.onload = function () {
@@ -4163,7 +4160,6 @@
 
         var wantsFlashcards = lower.indexOf('flashcard') > -1 || lower.indexOf('флеш') > -1 || lower.indexOf('картичк') > -1;
 
-        // Never fabricate flashcards/quizzes out of image/PDF filenames if cloud vision was unreachable
         if (hasUnreadableBinary && sourceText.trim().length < 40) {
           return {
             summary: isMk
@@ -4394,7 +4390,7 @@
               },
               {
                 question: 'Which is the largest and deepest ocean on Earth?',
-                options: ['Atlantic Ocean', 'Indian Ocean', 'Pacific Ocean', 'Arctic Ocean'],
+                options: ['Atlantic Ocean', 'Indian Ocean', 'Pacific Ocean'],
                 correctIndex: 2,
                 explanation: 'The Pacific Ocean covers more than 30% of Earth’s surface, making it both the largest and deepest ocean.'
               }
@@ -4766,6 +4762,9 @@
       // =======================================================================
       function openSettings() {
         toggleEnterSendBtn.setAttribute('aria-checked', String(state.settings.enterToSend));
+        if (toggleScrollArrowBtn) {
+          toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
+        }
         inputApiKeyEl.value = state.settings.apiKey || '';
         inputSystemPromptEl.value = state.settings.systemPrompt || '';
         applyTheme(state.settings.theme);
@@ -4785,11 +4784,30 @@
           theme: state.settings.theme,
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
         });
         syncStateToStorage();
         showToast(state.settings.enterToSend ? 'Enter sends message' : 'Enter inserts new line');
+      }
+
+      function toggleScrollArrow() {
+        state.settings.showScrollArrow = !state.settings.showScrollArrow;
+        if (toggleScrollArrowBtn) {
+          toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
+        }
+        saveGlobalPrefs({
+          theme: state.settings.theme,
+          language: state.settings.language,
+          enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
+          apiKey: state.settings.apiKey,
+          systemPrompt: state.settings.systemPrompt
+        });
+        syncStateToStorage();
+        updateScrollBottomVisibility();
+        showToast(state.settings.showScrollArrow ? 'Scroll-to-bottom button enabled' : 'Scroll-to-bottom button hidden');
       }
 
       function toggleKeyVisibility() {
@@ -4823,6 +4841,7 @@
               theme: state.settings.theme,
               language: state.settings.language,
               enterToSend: state.settings.enterToSend,
+              showScrollArrow: state.settings.showScrollArrow,
               apiKey: state.settings.apiKey,
               systemPrompt: state.settings.systemPrompt
             },
@@ -4902,6 +4921,12 @@
                   state.settings.enterToSend = parsed.settings.enterToSend;
                   toggleEnterSendBtn.setAttribute('aria-checked', String(state.settings.enterToSend));
                 }
+                if (typeof parsed.settings.showScrollArrow === 'boolean') {
+                  state.settings.showScrollArrow = parsed.settings.showScrollArrow;
+                  if (toggleScrollArrowBtn) {
+                    toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
+                  }
+                }
                 if (parsed.settings.language === 'mk' || parsed.settings.language === 'en') {
                   state.settings.language = parsed.settings.language;
                 }
@@ -4912,6 +4937,7 @@
                   theme: state.settings.theme,
                   language: state.settings.language,
                   enterToSend: state.settings.enterToSend,
+                  showScrollArrow: state.settings.showScrollArrow,
                   apiKey: state.settings.apiKey,
                   systemPrompt: state.settings.systemPrompt
                 });
@@ -4921,6 +4947,7 @@
               syncStateToStorage();
               renderSidebarChats();
               renderActiveChat();
+              updateScrollBottomVisibility();
               showToast('Imported ' + importedCount + (importedCount === 1 ? ' chat' : ' chats') + ' & settings');
             } catch (err) {
               showToast('Invalid DragonAI backup file');
@@ -4941,6 +4968,7 @@
           theme: state.settings.theme,
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
         });
@@ -4953,6 +4981,7 @@
           theme: state.settings.theme,
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
         });
@@ -4980,13 +5009,15 @@
         openSettings: openSettings,
         closeSettings: closeSettings,
         toggleEnterToSend: toggleEnterToSend,
+        toggleScrollArrow: toggleScrollArrow,
         toggleKeyVisibility: toggleKeyVisibility,
         exportAccountData: exportAccountData,
         triggerImportData: triggerImportData,
         clearAllChats: clearAllChats,
         triggerFilePicker: triggerFilePicker,
         handleSendOrStop: handleSendOrStop,
-        triggerPwaInstall: triggerPwaInstall
+        triggerPwaInstall: triggerPwaInstall,
+        scrollToBottomSmooth: scrollToBottomSmooth
       };
 
       // =======================================================================

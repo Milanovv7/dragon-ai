@@ -2027,7 +2027,7 @@
       <div class="composer-dock">
         <div class="composer-inner">
           <div id="attachments-bar" class="attachments-bar hidden"></div>
-          <input id="file-input" type="file" multiple accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css" class="hidden" />
+          <input id="file-input" type="file" multiple accept="image/*,.pdf,.docx,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css" class="hidden" />
 
           <div id="pill-bar" class="pill-bar">
             <button id="btn-attach" type="button" onclick="window.DragonApp && window.DragonApp.triggerFilePicker()" aria-label="Attach files" title="Attach files" class="attach-btn btn-spring hover-elevate">
@@ -3929,31 +3929,115 @@
 
         for (var i = 0; i < files.length; i++) {
           (function (file) {
-            if (file.size > 12 * 1024 * 1024) {
-              showToast(file.name + ' exceeds 12MB limit');
+            if (file.size > 15 * 1024 * 1024) {
+              showToast(file.name + ' exceeds 15MB limit');
               return;
             }
-            var isImage = file.type && file.type.indexOf('image/') === 0;
-            var isTextLike = !isImage && (
-              (file.type && (file.type.indexOf('text/') === 0 || file.type === 'application/json')) ||
-              /\.(txt|md|csv|json|js|ts|py|html|css)$/i.test(file.name)
+            var lowerName = file.name.toLowerCase();
+            var isImage = Boolean(file.type && file.type.indexOf('image/') === 0) ||
+              /\.(png|jpe?g|webp|gif|heic|heif)$/i.test(lowerName);
+            var isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(lowerName);
+            var isTextLike = !isImage && !isPdf && (
+              (file.type && (file.type.indexOf('text/') === 0 || file.type === 'application/json' || file.type === 'application/xml')) ||
+              /\.(txt|md|csv|json|js|ts|py|html|css|xml|yaml|yml)$/i.test(lowerName)
             );
+
+            // Normalize MIME type so Gemini Vision/Document API always recognizes the file
+            var resolvedMime = file.type || '';
+            if (!resolvedMime || resolvedMime === 'application/octet-stream') {
+              if (/\.png$/i.test(lowerName)) resolvedMime = 'image/png';
+              else if (/\.jpe?g$/i.test(lowerName)) resolvedMime = 'image/jpeg';
+              else if (/\.webp$/i.test(lowerName)) resolvedMime = 'image/webp';
+              else if (/\.gif$/i.test(lowerName)) resolvedMime = 'image/gif';
+              else if (/\.heic$/i.test(lowerName)) resolvedMime = 'image/heic';
+              else if (/\.pdf$/i.test(lowerName)) resolvedMime = 'application/pdf';
+              else resolvedMime = 'text/plain';
+            }
+
             var reader = new FileReader();
             reader.onload = function (ev) {
               var result = String(ev.target.result || '');
               var base64 = result.indexOf(',') > -1 ? result.split(',')[1] : '';
               var extractedText = '';
+
               if (isTextLike && base64) {
                 try {
-                  extractedText = decodeURIComponent(escape(atob(base64))).slice(0, 12000);
+                  extractedText = decodeURIComponent(escape(atob(base64))).slice(0, 24000);
                 } catch (e) {
-                  try { extractedText = atob(base64).slice(0, 12000); } catch (e2) {}
+                  try { extractedText = atob(base64).slice(0, 24000); } catch (e2) {}
                 }
               }
+
+              // Downscale very large photos slightly on canvas if > 3.5MB so cloud vision requests never fail payload limits
+              if (isImage && base64.length > 3500000) {
+                var imgObj = new Image();
+                imgObj.onload = function () {
+                  try {
+                    var maxDim = 1800;
+                    var w = imgObj.width;
+                    var h = imgObj.height;
+                    if (w > maxDim || h > maxDim) {
+                      if (w > h) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                      } else {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                      }
+                    }
+                    var canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    var ctx = canvas.getContext('2d');
+                    ctx.drawImage(imgObj, 0, 0, w, h);
+                    var compressedUrl = canvas.toDataURL('image/jpeg', 0.86);
+                    var compressedB64 = compressedUrl.split(',')[1] || base64;
+                    state.pendingAttachments.push({
+                      id: createId(),
+                      name: file.name,
+                      mimeType: 'image/jpeg',
+                      isImage: true,
+                      base64: compressedB64,
+                      extractedText: '',
+                      previewUrl: compressedUrl
+                    });
+                    renderAttachments();
+                    updateSendButtonState();
+                  } catch (compErr) {
+                    state.pendingAttachments.push({
+                      id: createId(),
+                      name: file.name,
+                      mimeType: resolvedMime,
+                      isImage: true,
+                      base64: base64,
+                      extractedText: '',
+                      previewUrl: result
+                    });
+                    renderAttachments();
+                    updateSendButtonState();
+                  }
+                };
+                imgObj.onerror = function () {
+                  state.pendingAttachments.push({
+                    id: createId(),
+                    name: file.name,
+                    mimeType: resolvedMime,
+                    isImage: true,
+                    base64: base64,
+                    extractedText: '',
+                    previewUrl: result
+                  });
+                  renderAttachments();
+                  updateSendButtonState();
+                };
+                imgObj.src = result;
+                return;
+              }
+
               state.pendingAttachments.push({
                 id: createId(),
                 name: file.name,
-                mimeType: file.type || 'text/plain',
+                mimeType: resolvedMime,
                 isImage: isImage,
                 base64: base64,
                 extractedText: extractedText,
@@ -4061,12 +4145,15 @@
         var lower = p.toLowerCase();
         var sourceText = '';
         var fileNames = [];
+        var hasUnreadableBinary = false;
 
         if (attachments && attachments.length > 0) {
           for (var a = 0; a < attachments.length; a++) {
             fileNames.push(attachments[a].name);
-            if (attachments[a].extractedText) {
+            if (attachments[a].extractedText && attachments[a].extractedText.trim().length > 0) {
               sourceText += '\n' + attachments[a].extractedText;
+            } else if (attachments[a].isImage || /\.pdf$/i.test(attachments[a].name)) {
+              hasUnreadableBinary = true;
             }
           }
         }
@@ -4075,6 +4162,16 @@
         }
 
         var wantsFlashcards = lower.indexOf('flashcard') > -1 || lower.indexOf('флеш') > -1 || lower.indexOf('картичк') > -1;
+
+        // Never fabricate flashcards/quizzes out of image/PDF filenames if cloud vision was unreachable
+        if (hasUnreadableBinary && sourceText.trim().length < 40) {
+          return {
+            summary: isMk
+              ? ('Не можев да се поврзам со облачниот модел за читање на сликата/PDF датотеката (**' + fileNames.join(', ') + '**). Проверете ја интернет-врската или додадете ваш Google Gemini API клуч во **Поставки** за директно читање слики и PDF материјали.')
+              : ('I could not reach the cloud vision/document reader to read **' + fileNames.join(', ') + '**. Please check your internet connection or add your Google Gemini API key in **Settings** so DragonAI Learn can read images and PDFs directly.'),
+            studyData: null
+          };
+        }
 
         if (sourceText.trim().length > 40) {
           var sentences = sourceText
@@ -4471,29 +4568,50 @@
       }
 
       async function queryGeminiCloud(chat, apiKey) {
-        var models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+        var models = ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.0-flash'];
         var contents = [];
 
         for (var i = 0; i < chat.messages.length; i++) {
           var m = chat.messages[i];
           if (!m.text && (!m.attachments || m.attachments.length === 0)) continue;
           var parts = [];
+          var hasVisualOrPdfAttachment = false;
+
           if (m.attachments) {
             for (var a = 0; a < m.attachments.length; a++) {
               var att = m.attachments[a];
-              if (att.base64) {
+              if (att.extractedText && att.extractedText.trim()) {
+                parts.push({
+                  text: '--- Attached Study File (' + att.name + ') ---\n' + att.extractedText + '\n--- End of File ---'
+                });
+              } else if (att.base64) {
+                var mime = att.mimeType || 'image/jpeg';
+                if (mime === 'application/octet-stream') {
+                  mime = att.isImage ? 'image/jpeg' : 'application/pdf';
+                }
+                if (mime.indexOf('image/') === 0 || mime === 'application/pdf') {
+                  hasVisualOrPdfAttachment = true;
+                }
                 parts.push({
                   inlineData: {
-                    mimeType: att.mimeType || 'application/octet-stream',
+                    mimeType: mime,
                     data: att.base64
                   }
                 });
               }
             }
           }
+
           if (m.text) {
             parts.push({ text: m.text });
+          } else if (hasVisualOrPdfAttachment) {
+            parts.push({
+              text: chat.mode === 'learn'
+                ? 'Carefully read all text, diagrams, formulas, and concepts inside the attached image(s)/document(s) and create an interactive quiz and flashcards based strictly on the actual content inside them.'
+                : 'Carefully read and analyze the attached image(s)/document(s) and explain their contents clearly.'
+            });
           }
+
           contents.push({
             role: m.role === 'user' ? 'user' : 'model',
             parts: parts
@@ -4513,9 +4631,10 @@
         if (isLearnChat) {
           sysParts.push(
             'You are DragonAI Learn, an engaging, encouraging interactive study tutor. ' +
-            'When the user wants a quiz, multiple-choice questions, practice test, or flashcards (or uploads study material), respond with a JSON code block in this exact schema: ' +
-            '```json\n{"summary":"Short encouraging intro","questions":[{"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"Clear explanation of why the right answer is correct"}],"flashcards":[{"front":"Term or question","back":"Concise answer"}]}\n``` ' +
-            'Provide 4 to 5 well-crafted multiple choice questions with 4 options each and clear explanations so if the student gets one wrong they understand why.'
+            'CRITICAL: Whenever the user attaches images, screenshots, photos of notes/textbooks, PDFs, or text files, you MUST carefully read and extract the actual text, facts, definitions, formulas, and concepts inside the visual/document content. NEVER base questions or flashcards on the image filename. ' +
+            'Respond with a JSON code block in this exact schema: ' +
+            '```json\n{"summary":"Short encouraging summary of the actual study material content","questions":[{"question":"...","options":["A","B","C","D"],"correctIndex":0,"explanation":"Clear explanation referencing the actual study material"}],"flashcards":[{"front":"Key concept or question from the material","back":"Concise answer from the material"}]}\n``` ' +
+            'Provide 4 to 5 well-crafted multiple choice questions with 4 options each, clear explanations, and 4 to 6 flashcards drawn directly from the content of the uploaded study material.'
           );
         }
 

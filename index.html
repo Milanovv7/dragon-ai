@@ -422,7 +422,7 @@
 
     .auth-center {
       width: 100%;
-      max-width: 390px;
+      max-width: 560px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -430,24 +430,92 @@
       margin: auto 0;
     }
 
-    .brand-title {
-      font-size: clamp(2.1rem, 6vw, 2.75rem);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--text-primary);
+    .auth-phones-showcase {
+      width: 100%;
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 4px 2px;
     }
 
-    .brand-subtitle {
-      margin-top: 10px;
-      font-size: 15px;
-      line-height: 1.5;
-      color: var(--text-secondary);
-      max-width: 320px;
+    .phone-frame {
+      position: relative;
+      flex: 1;
+      max-width: 158px;
+      aspect-ratio: 9 / 19.2;
+      border-radius: 26px;
+      padding: 6px;
+      background: linear-gradient(145deg, #2b2b31, #141418);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    html:not(.dark) .phone-frame {
+      background: linear-gradient(145deg, #27272c, #18181c);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .phone-frame:nth-child(2) {
+      transform: translateY(-6px) scale(1.03);
+      z-index: 2;
+    }
+
+    .phone-frame-notch {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34%;
+      height: 11px;
+      border-radius: 9999px;
+      background-color: #0b0b0d;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .phone-frame-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      background-color: var(--bg-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone-frame-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    @media (max-width: 420px) {
+      .auth-phones-showcase {
+        gap: 8px;
+      }
+      .phone-frame {
+        border-radius: 20px;
+        padding: 4px;
+      }
+      .phone-frame-screen {
+        border-radius: 16px;
+      }
+      .phone-frame-notch {
+        top: 7px;
+        height: 8px;
+      }
     }
 
     .auth-card {
       width: 100%;
-      margin-top: 28px;
+      max-width: 400px;
+      margin-top: 24px;
       padding: 22px;
       border-radius: 26px;
       background-color: var(--bg-sidebar);
@@ -1780,7 +1848,28 @@
         Add your Google Gemini API key for full unrestricted access, or skip to start right away.
       </p>
 
-      <div class="auth-card anim-fade-up" style="animation-delay: 120ms;">
+      <div class="auth-phones-showcase anim-fade-up" style="animation-delay: 95ms;" aria-label="DragonAI mobile previews">
+        <div class="phone-frame">
+          <div class="phone-frame-notch"></div>
+          <div class="phone-frame-screen">
+            <img src="IMG_7806.png" alt="DragonAI preview 1" loading="eager" />
+          </div>
+        </div>
+        <div class="phone-frame">
+          <div class="phone-frame-notch"></div>
+          <div class="phone-frame-screen">
+            <img src="IMG_7807.png" alt="DragonAI preview 2" loading="eager" />
+          </div>
+        </div>
+        <div class="phone-frame">
+          <div class="phone-frame-notch"></div>
+          <div class="phone-frame-screen">
+            <img src="IMG_7808.png" alt="DragonAI preview 3" loading="eager" />
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-card anim-fade-up" style="animation-delay: 140ms;">
         <form id="apikey-setup-form" onsubmit="if(window.DragonApp){window.DragonApp.saveInitialApiKey(event);}return false;" novalidate>
           <div class="form-group">
             <label for="setup-gemini-key" class="form-label">Google Gemini API Key</label>
@@ -2693,6 +2782,11 @@
           var isDark = state.settings.theme === 'dark' || (state.settings.theme === 'system' && prefersDark);
           var bgHex = isDark ? '#0d0d0f' : '#ffffff';
 
+          var metaTheme = document.getElementById('metaThemeColor');
+          if (metaTheme) {
+            metaTheme.setAttribute('content', bgHex);
+          }
+
           var manifest = {
             name: 'DragonAI',
             short_name: 'DragonAI',
@@ -2714,6 +2808,9 @@
           var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
           var manifestLink = document.getElementById('dynamic-manifest');
           if (manifestLink) {
+            if (manifestLink.href && manifestLink.href.indexOf('blob:') === 0) {
+              try { URL.revokeObjectURL(manifestLink.href); } catch (revErr) {}
+            }
             manifestLink.href = URL.createObjectURL(blob);
           }
 
@@ -2744,6 +2841,7 @@
 
         if (roundCorners) {
           var radius = Math.round(size * 0.22);
+          ctx.save();
           ctx.beginPath();
           ctx.moveTo(radius, 0);
           ctx.lineTo(size - radius, 0);
@@ -2756,9 +2854,29 @@
           ctx.quadraticCurveTo(0, 0, radius, 0);
           ctx.closePath();
           ctx.clip();
+          ctx.drawImage(imgEl, 0, 0, size, size);
+          ctx.restore();
+
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = state.settings.theme === 'dark' || (state.settings.theme === 'system' && prefersDark);
+          ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.10)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(radius, 2);
+          ctx.lineTo(size - radius, 2);
+          ctx.quadraticCurveTo(size - 2, 2, size - 2, radius);
+          ctx.lineTo(size - 2, size - radius);
+          ctx.quadraticCurveTo(size - 2, size - 2, size - radius, size - 2);
+          ctx.lineTo(radius, size - 2);
+          ctx.quadraticCurveTo(2, size - 2, 2, size - radius);
+          ctx.lineTo(2, radius);
+          ctx.quadraticCurveTo(2, 2, radius, 2);
+          ctx.closePath();
+          ctx.stroke();
+        } else {
+          ctx.drawImage(imgEl, 0, 0, size, size);
         }
 
-        ctx.drawImage(imgEl, 0, 0, size, size);
         return canvas.toDataURL('image/png');
       }
 

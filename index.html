@@ -10,10 +10,15 @@
   <meta name="theme-color" content="#ffffff" id="metaThemeColor" />
   <title>DragonAI</title>
 
-  <!-- Synchronous Theme Detection (Runs before first paint to prevent light-mode flash) -->
+  <!-- Synchronous Theme & Platform Detection (Runs before first paint) -->
   <script>
     (function () {
       try {
+        var ua = navigator.userAgent || '';
+        if (/Android/i.test(ua)) {
+          document.documentElement.classList.add('is-android');
+        }
+
         var savedTheme = 'system';
         try {
           var stored = window.localStorage ? window.localStorage.getItem('dragonai_theme') : null;
@@ -79,6 +84,8 @@
       --amber-bg: rgba(245, 158, 11, 0.12);
       --amber-border: rgba(245, 158, 11, 0.25);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --pill-border-glow-core: rgba(17, 17, 22, 0.55);
+      --pill-border-glow-mid: rgba(17, 17, 22, 0.22);
     }
 
     html.dark {
@@ -107,11 +114,24 @@
       --amber-bg: rgba(245, 158, 11, 0.12);
       --amber-border: rgba(245, 158, 11, 0.24);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --pill-border-glow-core: rgba(255, 255, 255, 0.96);
+      --pill-border-glow-mid: rgba(255, 255, 255, 0.42);
     }
 
-    /* Apply 34px bottom safe area only on Face ID (non-home-button) iPhones with top browser toolbar */
     html.faceid-iphone-top-bar {
       --safe-bottom: max(34px, env(safe-area-inset-bottom, 34px));
+    }
+
+    html.is-android .composer-dock {
+      background-color: var(--bg-app);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    html.is-android .scroll-to-bottom-btn {
+      background-color: var(--bg-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
 
     /* =========================================================================
@@ -148,7 +168,6 @@
       overscroll-behavior: none;
     }
 
-    /* In iOS Home Screen Standalone mode, 100vh spans the full physical screen edge-to-edge */
     @media all and (display-mode: standalone) {
       html, body, .screen-layer, .sidebar, .main-column {
         height: 100vh !important;
@@ -156,7 +175,6 @@
       }
     }
 
-    /* Prevent iOS Safari zoom on input focus (>=16px) & enable fast touch taps */
     input, textarea, select, button {
       font-family: inherit;
       font-size: 16px;
@@ -174,7 +192,6 @@
       cursor: default;
     }
 
-    /* Custom Thin Scrollbars */
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -206,9 +223,65 @@
       0%, 80%, 100% { transform: scale(0.55); opacity: 0.35; }
       40% { transform: scale(1); opacity: 1; }
     }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
+
+    /* Localized border-line glow traveling cleanly along the message bar rim */
+    @property --glow-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    @keyframes pillBorderOrbit {
+      0% {
+        --glow-angle: 0deg;
+        opacity: 0;
+      }
+      12% {
+        opacity: 1;
+      }
+      86% {
+        opacity: 1;
+      }
+      100% {
+        --glow-angle: 360deg;
+        opacity: 0;
+      }
+    }
+
+    @keyframes pillBorderFallback {
+      0% {
+        border-color: var(--border-strong);
+      }
+      50% {
+        border-color: var(--pill-border-glow-core);
+      }
+      100% {
+        border-color: var(--border-strong);
+      }
+    }
+
+    /* Plus icon 90-degree clockwise rotation (plays slower after the border glow finishes) */
+    @keyframes plusRotate90 {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(90deg);
+      }
+    }
+
+    /* New chat empty state text entrance animation */
+    @keyframes newChatTextReveal {
+      0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+        filter: blur(4px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
     }
 
     .anim-fade-up {
@@ -221,6 +294,55 @@
       animation: scaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
+    .pill-bar.anim-new-chat-glow::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1.5px;
+      pointer-events: none;
+      opacity: 0;
+      background: conic-gradient(
+        from var(--glow-angle, 0deg) at 50% 50%,
+        transparent 0deg,
+        transparent 310deg,
+        var(--pill-border-glow-mid) 330deg,
+        var(--pill-border-glow-core) 346deg,
+        var(--pill-border-glow-mid) 356deg,
+        transparent 360deg
+      );
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      animation: pillBorderOrbit 1.35s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    @supports not (background: conic-gradient(from 0deg, #000, #fff)) {
+      .pill-bar.anim-new-chat-glow::before {
+        display: none;
+      }
+      .pill-bar.anim-new-chat-glow {
+        animation: pillBorderFallback 1.35s ease-in-out both;
+      }
+    }
+
+    .attach-btn.anim-new-chat-plus svg {
+      animation: plusRotate90 0.85s cubic-bezier(0.25, 1, 0.5, 1) 1.35s both;
+    }
+
+    .empty-text-animate {
+      animation: newChatTextReveal 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .empty-subtitle-animate {
+      animation: newChatTextReveal 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.07s both;
+    }
+
     .btn-spring {
       transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
                   background-color 0.2s ease,
@@ -231,7 +353,6 @@
       transform: scale(0.96);
     }
 
-    /* Strictly scope hover states to fine pointer devices (NO mobile sticky hover) */
     @media (hover: hover) and (pointer: fine) {
       .hover-elevate:hover {
         background-color: var(--bg-elevated);
@@ -428,7 +549,6 @@
       background-color: var(--bg-app);
     }
 
-    /* Mobile Sidebar Backdrop */
     .sidebar-backdrop {
       position: fixed;
       inset: 0;
@@ -445,7 +565,6 @@
       pointer-events: auto;
     }
 
-    /* Sidebar Drawer */
     .sidebar {
       position: fixed;
       top: 0;
@@ -1023,7 +1142,6 @@
       flex-direction: column;
     }
 
-    /* Empty State */
     .empty-state {
       margin: auto 0;
       padding: 32px 0;
@@ -1088,7 +1206,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Message Thread */
     .messages-list {
       display: flex;
       flex-direction: column;
@@ -1240,7 +1357,6 @@
       color: var(--text-muted);
     }
 
-    /* Typing Dots */
     .typing-indicator {
       display: inline-flex;
       align-items: center;
@@ -1258,7 +1374,7 @@
     .typing-dot:nth-child(2) { animation-delay: -0.16s; }
 
     /* =========================================================================
-       8. FROSTED GLASS BOTTOM DOCK & PILL COMPOSER BAR (NO TEXT BELOW)
+       8. FROSTED GLASS BOTTOM DOCK & PILL COMPOSER BAR
        ========================================================================= */
     .composer-dock {
       position: absolute;
@@ -1328,8 +1444,8 @@
       flex-shrink: 0;
     }
 
-    /* ChatGPT-style Pill Composer */
     .pill-bar {
+      position: relative;
       display: flex;
       align-items: flex-end;
       gap: 6px;
@@ -1394,7 +1510,6 @@
       opacity: 0.25;
     }
 
-    /* Animated Scroll-to-Bottom Button */
     .scroll-to-bottom-btn {
       position: absolute;
       left: 50%;
@@ -1404,7 +1519,9 @@
       width: 38px;
       height: 38px;
       border-radius: 9999px;
-      background-color: var(--bg-card);
+      background-color: var(--bg-dock);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow-lg);
@@ -1496,7 +1613,6 @@
       line-height: 1.4;
     }
 
-    /* Switch Toggle */
     .switch-btn {
       width: 46px;
       height: 26px;
@@ -1529,7 +1645,6 @@
       transform: translateX(20px);
     }
 
-    /* Theme Segmented Control */
     .segmented-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1610,7 +1725,6 @@
       font-weight: 600;
     }
 
-    /* Toast Notification */
     .toast-stack {
       position: fixed;
       top: max(14px, env(safe-area-inset-top));
@@ -1641,8 +1755,9 @@
 </head>
 <body>
 
-  <!-- Hidden App Icon Source (IMG_7732.png) used strictly for mobile home-screen icon & manifest -->
+  <!-- Hidden App Icon Sources (IMG_7732.png for iOS/Desktop, IMG_7777.png for Android) -->
   <img id="app-icon-source" src="IMG_7732.png" alt="" style="display:none;" />
+  <img id="android-icon-source" src="IMG_7777.png" alt="" style="display:none;" />
 
   <!-- Toast Stack -->
   <div id="toast-stack" class="toast-stack"></div>
@@ -1820,6 +1935,14 @@
             </div>
           </div>
         </div>
+
+        <div class="header-right">
+          <button id="btn-header-new-chat" type="button" onclick="window.DragonApp && window.DragonApp.startNewChat()" aria-label="New chat" title="New chat" class="icon-btn btn-spring hover-elevate">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>
+            </svg>
+          </button>
+        </div>
       </header>
 
       <!-- Scrollable Message Viewport -->
@@ -1831,8 +1954,8 @@
             <div id="learn-empty-banner" class="learn-banner hidden">
               <span id="learn-banner-text">DragonAI Learn · Interactive Study Mode</span>
             </div>
-            <h2 id="empty-title" class="empty-title">How can DragonAI help today?</h2>
-            <p id="empty-subtitle" class="empty-subtitle">
+            <h2 id="empty-title" class="empty-title empty-text-animate">How can DragonAI help today?</h2>
+            <p id="empty-subtitle" class="empty-subtitle empty-subtitle-animate">
               Ask anything, upload files or images, or brainstorm ideas.
             </p>
 
@@ -2101,15 +2224,13 @@
     (function () {
       'use strict';
 
-      // =======================================================================
-      // 1. SAFE LOCAL STORAGE & EXISTING DATA MIGRATION HELPERS
-      // =======================================================================
       var LOCAL_DATA_KEY = 'dragonai_local_data_v1';
       var VAULT_KEY = 'dragonai_vault_v4';
       var LEGACY_VAULT_KEY = 'dragonai_vault_v3';
       var THEME_KEY = 'dragonai_theme';
       var GLOBAL_KEY = 'dragonai_global_v4';
       var DEFAULT_FALLBACK_API_KEY = 'AQ.Ab8RN6IK5nfpzn7fH6Bss7i0FwWZvSsIXk78kXbY-rp8eIT-Hw';
+      var IS_ANDROID = /Android/i.test(navigator.userAgent || '');
 
       function readLS(key) {
         try {
@@ -2239,9 +2360,6 @@
         return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
       }
 
-      // =======================================================================
-      // 2. APPLICATION STATE
-      // =======================================================================
       var initialStore = loadOrMigrateLocalStore();
       var globalPrefs = loadGlobalPrefs();
       var initSettings = initialStore.settings || globalPrefs;
@@ -2269,9 +2387,6 @@
         }
       };
 
-      // =======================================================================
-      // 2B. LOCALIZATION DICTIONARY (ENGLISH & MACEDONIAN)
-      // =======================================================================
       var I18N = {
         en: {
           newChat: 'New chat',
@@ -2424,9 +2539,6 @@
         return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
       }
 
-      // =======================================================================
-      // 3. DOM ELEMENT REFERENCES
-      // =======================================================================
       var apiKeySetupScreen = document.getElementById('apikey-setup-screen');
       var setupGeminiKeyInput = document.getElementById('setup-gemini-key');
       var appShell = document.getElementById('app-shell');
@@ -2437,6 +2549,7 @@
       var btnClearSearch = document.getElementById('btn-clear-search');
       var chatListEl = document.getElementById('chat-list');
       var btnInstallPwa = document.getElementById('btn-install-pwa');
+      var btnHeaderNewChat = document.getElementById('btn-header-new-chat');
 
       var modeSwitcherWrap = document.getElementById('mode-switcher-wrap');
       var modeDropdown = document.getElementById('mode-dropdown');
@@ -2457,6 +2570,7 @@
       var btnScrollBottomEl = document.getElementById('btn-scroll-bottom');
 
       var pillBarEl = document.getElementById('pill-bar');
+      var attachBtnEl = document.getElementById('btn-attach');
       var chatInputEl = document.getElementById('chat-input');
       var btnSendEl = document.getElementById('btn-send');
       var iconSendEl = document.getElementById('icon-send');
@@ -2477,9 +2591,29 @@
       var inputSystemPromptEl = document.getElementById('input-system-prompt');
       var toastStackEl = document.getElementById('toast-stack');
 
-      // =======================================================================
-      // 3B. FACE ID IPHONE + TOP BROWSER TOOLBAR DETECTION (34px SAFE AREA)
-      // =======================================================================
+      function triggerNewChatAnimations() {
+        if (pillBarEl) {
+          pillBarEl.classList.remove('anim-new-chat-glow');
+          void pillBarEl.offsetWidth;
+          pillBarEl.classList.add('anim-new-chat-glow');
+        }
+        if (attachBtnEl) {
+          attachBtnEl.classList.remove('anim-new-chat-plus');
+          void attachBtnEl.offsetWidth;
+          attachBtnEl.classList.add('anim-new-chat-plus');
+        }
+        if (emptyTitleEl) {
+          emptyTitleEl.classList.remove('empty-text-animate');
+          void emptyTitleEl.offsetWidth;
+          emptyTitleEl.classList.add('empty-text-animate');
+        }
+        if (emptySubtitleEl) {
+          emptySubtitleEl.classList.remove('empty-subtitle-animate');
+          void emptySubtitleEl.offsetWidth;
+          emptySubtitleEl.classList.add('empty-subtitle-animate');
+        }
+      }
+
       function detectFaceIdIphoneWithTopToolbar() {
         try {
           var ua = navigator.userAgent || '';
@@ -2502,8 +2636,7 @@
           var insetBottom = parseFloat(cs.paddingBottom) || 0;
           document.body.removeChild(probe);
 
-          var hasTopToolbar = insetBottom < 20 && (insetTop >= 40 || (screenMax - window.innerHeight) >= 60);
-          return hasTopToolbar;
+          return insetBottom < 20 && (insetTop >= 40 || (screenMax - window.innerHeight) >= 60);
         } catch (e) {
           return false;
         }
@@ -2536,9 +2669,6 @@
         window.visualViewport.addEventListener('resize', updateIphoneSafeAreaClass);
       }
 
-      // =======================================================================
-      // 4. TOAST FEEDBACK
-      // =======================================================================
       function showToast(msg) {
         if (!toastStackEl) return;
         var el = document.createElement('div');
@@ -2555,12 +2685,14 @@
         }, 2500);
       }
 
-      // =======================================================================
-      // 5. INSTALLABLE MOBILE PWA (MANIFEST + SERVICE WORKER + IMG_7732.png)
-      // =======================================================================
       function registerPwaManifestAndWorker(iconUrl) {
         try {
-          var resolvedIcon = iconUrl || 'IMG_7732.png';
+          var defaultFile = IS_ANDROID ? 'IMG_7777.png' : 'IMG_7732.png';
+          var resolvedIcon = iconUrl || defaultFile;
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = state.settings.theme === 'dark' || (state.settings.theme === 'system' && prefersDark);
+          var bgHex = isDark ? '#0d0d0f' : '#ffffff';
+
           var manifest = {
             name: 'DragonAI',
             short_name: 'DragonAI',
@@ -2569,9 +2701,12 @@
             scope: './',
             display: 'standalone',
             orientation: 'portrait',
-            background_color: '#0d0d0f',
-            theme_color: '#0d0d0f',
-            icons: [
+            background_color: bgHex,
+            theme_color: bgHex,
+            icons: IS_ANDROID ? [
+              { src: resolvedIcon, sizes: '192x192', type: 'image/png', purpose: 'any' },
+              { src: resolvedIcon, sizes: '512x512', type: 'image/png', purpose: 'any' }
+            ] : [
               { src: resolvedIcon, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
               { src: resolvedIcon, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
             ]
@@ -2599,16 +2734,43 @@
         } catch (e) {}
       }
 
+      function drawRoundedIconCanvas(imgEl, roundCorners) {
+        var canvas = document.createElement('canvas');
+        var size = 512;
+        canvas.width = size;
+        canvas.height = size;
+        var ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, size, size);
+
+        if (roundCorners) {
+          var radius = Math.round(size * 0.22);
+          ctx.beginPath();
+          ctx.moveTo(radius, 0);
+          ctx.lineTo(size - radius, 0);
+          ctx.quadraticCurveTo(size, 0, size, radius);
+          ctx.lineTo(size, size - radius);
+          ctx.quadraticCurveTo(size, size, size - radius, size);
+          ctx.lineTo(radius, size);
+          ctx.quadraticCurveTo(0, size, 0, size - radius);
+          ctx.lineTo(0, radius);
+          ctx.quadraticCurveTo(0, 0, radius, 0);
+          ctx.closePath();
+          ctx.clip();
+        }
+
+        ctx.drawImage(imgEl, 0, 0, size, size);
+        return canvas.toDataURL('image/png');
+      }
+
       function setupMobileAppIcon() {
+        var targetImg = IS_ANDROID
+          ? document.getElementById('android-icon-source')
+          : document.getElementById('app-icon-source');
+        var fallbackFile = IS_ANDROID ? 'IMG_7777.png' : 'IMG_7732.png';
+
         try {
-          var imgEl = document.getElementById('app-icon-source');
-          if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
-            var canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            var ctx = canvas.getContext('2d');
-            ctx.drawImage(imgEl, 0, 0, 512, 512);
-            var dataUrl = canvas.toDataURL('image/png');
+          if (targetImg && targetImg.complete && targetImg.naturalWidth > 0) {
+            var dataUrl = drawRoundedIconCanvas(targetImg, IS_ANDROID);
             var fav = document.getElementById('dynamic-favicon');
             var apple = document.getElementById('dynamic-apple-icon');
             if (fav) fav.href = dataUrl;
@@ -2617,7 +2779,7 @@
             return;
           }
         } catch (e) {}
-        registerPwaManifestAndWorker('IMG_7732.png');
+        registerPwaManifestAndWorker(fallbackFile);
       }
 
       function updateIosInstallButtonVisibility() {
@@ -2634,16 +2796,18 @@
 
       updateIosInstallButtonVisibility();
 
-      var iconSource = document.getElementById('app-icon-source');
-      if (iconSource) {
-        if (iconSource.complete) {
+      var activeIconSource = IS_ANDROID
+        ? document.getElementById('android-icon-source')
+        : document.getElementById('app-icon-source');
+      if (activeIconSource) {
+        if (activeIconSource.complete) {
           setupMobileAppIcon();
         } else {
-          iconSource.addEventListener('load', setupMobileAppIcon);
-          iconSource.addEventListener('error', setupMobileAppIcon);
+          activeIconSource.addEventListener('load', setupMobileAppIcon);
+          activeIconSource.addEventListener('error', setupMobileAppIcon);
         }
       } else {
-        registerPwaManifestAndWorker('IMG_7732.png');
+        registerPwaManifestAndWorker(IS_ANDROID ? 'IMG_7777.png' : 'IMG_7732.png');
       }
 
       window.addEventListener('beforeinstallprompt', function (e) {
@@ -2689,9 +2853,6 @@
         lastTouchEnd = now;
       }, { passive: false });
 
-      // =======================================================================
-      // 6. SYSTEM / LIGHT / DARK THEME MANAGEMENT
-      // =======================================================================
       var systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
       function applyTheme(themeOpt) {
@@ -2736,6 +2897,7 @@
           systemPrompt: state.settings.systemPrompt
         });
         syncStateToStorage();
+        setupMobileAppIcon();
       }
 
       if (systemDarkQuery && systemDarkQuery.addEventListener) {
@@ -2754,9 +2916,6 @@
         showToast('Theme: ' + next.charAt(0).toUpperCase() + next.slice(1));
       }
 
-      // =======================================================================
-      // 6B. LANGUAGE SWITCHER (ENGLISH / MACEDONIAN) & MODE SWITCHER
-      // =======================================================================
       function applyLanguageUI() {
         var lang = state.settings.language === 'mk' ? 'mk' : 'en';
         document.documentElement.lang = lang;
@@ -2773,6 +2932,10 @@
 
         var newChatSpan = document.querySelector('#btn-new-chat span');
         if (newChatSpan) newChatSpan.textContent = t('newChat');
+        if (btnHeaderNewChat) {
+          btnHeaderNewChat.setAttribute('aria-label', t('newChat'));
+          btnHeaderNewChat.setAttribute('title', t('newChat'));
+        }
         if (sidebarSearchInput) sidebarSearchInput.placeholder = t('searchChats');
         var installSpan = document.querySelector('#btn-install-pwa span');
         if (installSpan) installSpan.textContent = t('installApp');
@@ -2916,8 +3079,12 @@
           state.activeChatId = null;
           renderSidebarChats();
           renderActiveChat();
+          triggerNewChatAnimations();
         } else {
           updateModeUI();
+          if (!activeChat) {
+            triggerNewChatAnimations();
+          }
         }
         showToast(normalized === 'learn' ? 'DragonAI Learn' : 'DragonAI');
       }
@@ -2928,9 +3095,6 @@
         }
       });
 
-      // =======================================================================
-      // 7. LOCAL STORAGE PERSISTENCE & API KEY SETUP
-      // =======================================================================
       function sanitizeChatsForStorage(chats) {
         return (chats || []).map(function (c) {
           return {
@@ -2992,6 +3156,7 @@
         renderSidebarChats();
         renderActiveChat();
         updateSendButtonState();
+        triggerNewChatAnimations();
       }
 
       function saveInitialApiKey(e) {
@@ -3024,9 +3189,6 @@
         showToast('Using built-in key (may have limitations without your API key)');
       }
 
-      // =======================================================================
-      // 9. SIDEBAR DRAWER & MOBILE SWIPE-RIGHT GESTURE
-      // =======================================================================
       function openSidebar() {
         sidebar.classList.add('is-open');
         if (window.innerWidth > 768) {
@@ -3083,9 +3245,6 @@
         }
       }, { passive: true });
 
-      // =======================================================================
-      // 10. SEARCH CHATS & CHAT CRUD OPERATIONS
-      // =======================================================================
       if (sidebarSearchInput) {
         sidebarSearchInput.addEventListener('input', function () {
           state.searchQuery = sidebarSearchInput.value;
@@ -3124,6 +3283,7 @@
         renderAttachments();
         renderSidebarChats();
         renderActiveChat();
+        triggerNewChatAnimations();
         if (window.innerWidth <= 768) {
           closeSidebar();
         }
@@ -3193,6 +3353,9 @@
         syncStateToStorage();
         renderSidebarChats();
         renderActiveChat();
+        if (!state.activeChatId) {
+          triggerNewChatAnimations();
+        }
         showToast('Chat deleted');
       }
 
@@ -3378,9 +3541,6 @@
         }
       }
 
-      // =======================================================================
-      // 11. SAFE MARKDOWN RENDERING & CLIPBOARD HELPER
-      // =======================================================================
       function escapeHtml(str) {
         return String(str || '')
           .replace(/&/g, '&amp;')
@@ -3509,9 +3669,6 @@
         return escaped;
       }
 
-      // =======================================================================
-      // 12. RENDER MESSAGE THREAD & SCROLL CONTROLS
-      // =======================================================================
       function updateScrollBottomVisibility() {
         if (!btnScrollBottomEl || !messagesViewport) return;
         var chat = getActiveChat();
@@ -3915,9 +4072,6 @@
         return row;
       }
 
-      // =======================================================================
-      // 13. FILE UPLOADS & MULTIMODAL ATTACHMENTS
-      // =======================================================================
       function triggerFilePicker() {
         fileInputEl.click();
       }
@@ -4092,9 +4246,6 @@
         }
       }
 
-      // =======================================================================
-      // 15. GEMINI API + DRAGONAI LEARN STUDY ENGINE + ASSISTANT FALLBACK
-      // =======================================================================
       function parseLearnResponsePayload(rawResponseText) {
         var text = String(rawResponseText || '').trim();
         var jsonCandidate = null;
@@ -4757,9 +4908,6 @@
         }, 280);
       }
 
-      // =======================================================================
-      // 16. SETTINGS MODAL HANDLERS
-      // =======================================================================
       function openSettings() {
         toggleEnterSendBtn.setAttribute('aria-checked', String(state.settings.enterToSend));
         if (toggleScrollArrowBtn) {
@@ -4827,6 +4975,7 @@
         syncStateToStorage();
         renderSidebarChats();
         renderActiveChat();
+        triggerNewChatAnimations();
         closeSettings();
         showToast('All conversations cleared');
       }
@@ -4988,7 +5137,6 @@
         syncStateToStorage();
       });
 
-      // Expose global API for inline onclick/onsubmit handlers
       window.DragonApp = {
         saveInitialApiKey: saveInitialApiKey,
         skipInitialApiKey: skipInitialApiKey,
@@ -5020,9 +5168,6 @@
         scrollToBottomSmooth: scrollToBottomSmooth
       };
 
-      // =======================================================================
-      // 17. INITIAL BOOTSTRAP (NO LOGIN SCREEN; OPTIONAL API KEY PROMPT)
-      // =======================================================================
       applyTheme(state.settings.theme);
       applyLanguageUI();
       updateSendButtonState();

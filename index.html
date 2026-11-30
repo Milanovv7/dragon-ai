@@ -116,19 +116,6 @@
       --safe-bottom: max(34px, env(safe-area-inset-bottom, 34px));
     }
 
-    /* Solid surfaces on Android (no translucency/blur on bottom bar & scroll button) */
-    html.is-android .pill-bar {
-      background-color: var(--bg-card);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-
-    html.is-android .scroll-to-bottom-btn {
-      background-color: var(--bg-card);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-
     /* =========================================================================
        2. RESET, MOBILE ZOOM PROTECTION & BASE TYPOGRAPHY
        ========================================================================= */
@@ -2253,6 +2240,19 @@
           </button>
         </div>
 
+        <!-- Setting 1C: Auto-open Keyboard on New Chat / App Open (Default OFF) -->
+        <div class="setting-row">
+          <div>
+            <div id="lbl-auto-keyboard" class="setting-label">Auto-open keyboard in new chat</div>
+            <div id="desc-auto-keyboard" class="setting-desc">
+              Automatically focus the message box and open the keyboard when starting a new chat or opening the app.
+            </div>
+          </div>
+          <button id="toggle-auto-keyboard" type="button" role="switch" aria-checked="false" onclick="window.DragonApp && window.DragonApp.toggleAutoKeyboard()" class="switch-btn">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
         <!-- Setting 2: Language (English / Macedonian) -->
         <div>
           <div id="lbl-language" class="setting-label">Language</div>
@@ -2470,19 +2470,20 @@
       function loadGlobalPrefs() {
         try {
           var raw = readLS(GLOBAL_KEY);
-          if (!raw) return { theme: readLS(THEME_KEY) || 'system', language: 'en', enterToSend: false, showScrollArrow: true, userName: '', apiKey: '', systemPrompt: '' };
+          if (!raw) return { theme: readLS(THEME_KEY) || 'system', language: 'en', enterToSend: false, showScrollArrow: true, autoOpenKeyboard: false, userName: '', apiKey: '', systemPrompt: '' };
           var parsed = JSON.parse(raw);
           return {
             theme: parsed.theme || readLS(THEME_KEY) || 'system',
             language: parsed.language === 'mk' ? 'mk' : 'en',
             enterToSend: Boolean(parsed.enterToSend),
             showScrollArrow: parsed.showScrollArrow === undefined ? true : Boolean(parsed.showScrollArrow),
+            autoOpenKeyboard: Boolean(parsed.autoOpenKeyboard),
             userName: parsed.userName || '',
             apiKey: parsed.apiKey || '',
             systemPrompt: parsed.systemPrompt || ''
           };
         } catch (e) {
-          return { theme: 'system', language: 'en', enterToSend: false, showScrollArrow: true, userName: '', apiKey: '', systemPrompt: '' };
+          return { theme: 'system', language: 'en', enterToSend: false, showScrollArrow: true, autoOpenKeyboard: false, userName: '', apiKey: '', systemPrompt: '' };
         }
       }
 
@@ -2550,6 +2551,7 @@
           language: (recoveredSettings && recoveredSettings.language === 'mk') ? 'mk' : (gPrefs.language === 'mk' ? 'mk' : 'en'),
           enterToSend: recoveredSettings ? Boolean(recoveredSettings.enterToSend) : Boolean(gPrefs.enterToSend),
           showScrollArrow: (recoveredSettings && recoveredSettings.showScrollArrow !== undefined) ? Boolean(recoveredSettings.showScrollArrow) : gPrefs.showScrollArrow,
+          autoOpenKeyboard: (recoveredSettings && recoveredSettings.autoOpenKeyboard !== undefined) ? Boolean(recoveredSettings.autoOpenKeyboard) : Boolean(gPrefs.autoOpenKeyboard),
           userName: (recoveredSettings && recoveredSettings.userName) || gPrefs.userName || '',
           apiKey: recoveredApiKey || gPrefs.apiKey || '',
           systemPrompt: (recoveredSettings && recoveredSettings.systemPrompt) || gPrefs.systemPrompt || ''
@@ -2597,6 +2599,7 @@
           language: initSettings.language === 'mk' ? 'mk' : 'en',
           enterToSend: Boolean(initSettings.enterToSend),
           showScrollArrow: initSettings.showScrollArrow === undefined ? true : Boolean(initSettings.showScrollArrow),
+          autoOpenKeyboard: Boolean(initSettings.autoOpenKeyboard),
           userName: initSettings.userName || globalPrefs.userName || '',
           apiKey: initSettings.apiKey || '',
           systemPrompt: initSettings.systemPrompt || ''
@@ -2629,6 +2632,8 @@
           enterSendDesc: 'Off by default so Enter inserts a new line and you click Send to submit.',
           scrollArrowLabel: 'Show scroll-to-bottom button',
           scrollArrowDesc: 'Show a floating arrow button above the message bar to jump to the latest message.',
+          autoKeyboardLabel: 'Auto-open keyboard in new chat',
+          autoKeyboardDesc: 'Automatically focus the message box and open the keyboard when starting a new chat or opening the app.',
           languageLabel: 'Language',
           appearanceLabel: 'Appearance',
           themeSystem: 'System',
@@ -2705,6 +2710,8 @@
           enterSendDesc: 'Исклучено стандардно за Enter да додава нов ред, а испраќањето да оди преку копчето.',
           scrollArrowLabel: 'Копче за лизгање до дното',
           scrollArrowDesc: 'Прикажи лебдечко копче со стрелка надолу над полето за порака.',
+          autoKeyboardLabel: 'Автоматски отвори тастатура во нов разговор',
+          autoKeyboardDesc: 'Автоматски фокусирај го полето за порака и отвори ја тастатурата при нов разговор или отворање на апликацијата.',
           languageLabel: 'Јазик',
           appearanceLabel: 'Изглед',
           themeSystem: 'Системски',
@@ -2818,6 +2825,7 @@
       var importDataInputEl = document.getElementById('import-data-input');
       var toggleEnterSendBtn = document.getElementById('toggle-enter-send');
       var toggleScrollArrowBtn = document.getElementById('toggle-scroll-arrow');
+      var toggleAutoKeyboardBtn = document.getElementById('toggle-auto-keyboard');
       var inputApiKeyEl = document.getElementById('input-api-key');
       var inputUserNameEl = document.getElementById('input-user-name');
       var btnToggleKeyVis = document.getElementById('btn-toggle-key-vis');
@@ -3202,6 +3210,7 @@
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
           showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
@@ -3266,6 +3275,8 @@
         setText('desc-enter-send', t('enterSendDesc'));
         setText('lbl-scroll-arrow', t('scrollArrowLabel'));
         setText('desc-scroll-arrow', t('scrollArrowDesc'));
+        setText('lbl-auto-keyboard', t('autoKeyboardLabel'));
+        setText('desc-auto-keyboard', t('autoKeyboardDesc'));
         setText('lbl-language', t('languageLabel'));
         setText('lbl-appearance', t('appearanceLabel'));
         setText('seg-theme-system', t('themeSystem'));
@@ -3308,6 +3319,7 @@
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
           showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
@@ -3469,6 +3481,7 @@
             language: state.settings.language,
             enterToSend: state.settings.enterToSend,
             showScrollArrow: state.settings.showScrollArrow,
+            autoOpenKeyboard: state.settings.autoOpenKeyboard,
             userName: state.settings.userName,
             apiKey: state.settings.apiKey,
             systemPrompt: state.settings.systemPrompt
@@ -3482,6 +3495,9 @@
         toggleEnterSendBtn.setAttribute('aria-checked', String(state.settings.enterToSend));
         if (toggleScrollArrowBtn) {
           toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
+        }
+        if (toggleAutoKeyboardBtn) {
+          toggleAutoKeyboardBtn.setAttribute('aria-checked', String(state.settings.autoOpenKeyboard));
         }
         inputApiKeyEl.value = state.settings.apiKey || '';
         if (inputUserNameEl) inputUserNameEl.value = state.settings.userName || '';
@@ -3497,6 +3513,11 @@
         renderActiveChat();
         updateSendButtonState();
         triggerNewChatAnimations();
+        if (state.settings.autoOpenKeyboard && chatInputEl) {
+          setTimeout(function () {
+            chatInputEl.focus();
+          }, 80);
+        }
       }
 
       function continueFromWelcome() {
@@ -3539,6 +3560,7 @@
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
           showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
@@ -3565,6 +3587,7 @@
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
           showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
@@ -3706,7 +3729,11 @@
         if (window.innerWidth <= 768) {
           closeSidebar();
         }
-        chatInputEl.focus();
+        if (state.settings.autoOpenKeyboard) {
+          chatInputEl.focus();
+        } else if (document.activeElement === chatInputEl) {
+          chatInputEl.blur();
+        }
       }
 
       function createChatObject(firstText) {
@@ -5344,6 +5371,9 @@
         if (toggleScrollArrowBtn) {
           toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
         }
+        if (toggleAutoKeyboardBtn) {
+          toggleAutoKeyboardBtn.setAttribute('aria-checked', String(state.settings.autoOpenKeyboard));
+        }
         inputApiKeyEl.value = state.settings.apiKey || '';
         if (inputUserNameEl) inputUserNameEl.value = state.settings.userName || '';
         inputSystemPromptEl.value = state.settings.systemPrompt || '';
@@ -5365,6 +5395,7 @@
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
           showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
@@ -5383,6 +5414,7 @@
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
           showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
@@ -5390,6 +5422,27 @@
         syncStateToStorage();
         updateScrollBottomVisibility();
         showToast(state.settings.showScrollArrow ? 'Scroll-to-bottom button enabled' : 'Scroll-to-bottom button hidden');
+      }
+
+      function toggleAutoKeyboard() {
+        state.settings.autoOpenKeyboard = !state.settings.autoOpenKeyboard;
+        if (toggleAutoKeyboardBtn) {
+          toggleAutoKeyboardBtn.setAttribute('aria-checked', String(state.settings.autoOpenKeyboard));
+        }
+        saveGlobalPrefs({
+          theme: state.settings.theme,
+          language: state.settings.language,
+          enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
+          userName: state.settings.userName,
+          apiKey: state.settings.apiKey,
+          systemPrompt: state.settings.systemPrompt
+        });
+        syncStateToStorage();
+        showToast(state.settings.autoOpenKeyboard
+          ? (state.settings.language === 'mk' ? 'Автоматска тастатура вклучена' : 'Auto-open keyboard enabled')
+          : (state.settings.language === 'mk' ? 'Автоматска тастатура исклучена' : 'Auto-open keyboard disabled'));
       }
 
       function toggleKeyVisibility() {
@@ -5424,6 +5477,7 @@
               language: state.settings.language,
               enterToSend: state.settings.enterToSend,
               showScrollArrow: state.settings.showScrollArrow,
+              autoOpenKeyboard: state.settings.autoOpenKeyboard,
               userName: state.settings.userName,
               apiKey: state.settings.apiKey,
               systemPrompt: state.settings.systemPrompt
@@ -5514,6 +5568,12 @@
                     toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
                   }
                 }
+                if (typeof parsed.settings.autoOpenKeyboard === 'boolean') {
+                  state.settings.autoOpenKeyboard = parsed.settings.autoOpenKeyboard;
+                  if (toggleAutoKeyboardBtn) {
+                    toggleAutoKeyboardBtn.setAttribute('aria-checked', String(state.settings.autoOpenKeyboard));
+                  }
+                }
                 if (parsed.settings.language === 'mk' || parsed.settings.language === 'en') {
                   state.settings.language = parsed.settings.language;
                 }
@@ -5525,6 +5585,7 @@
                   language: state.settings.language,
                   enterToSend: state.settings.enterToSend,
                   showScrollArrow: state.settings.showScrollArrow,
+                  autoOpenKeyboard: state.settings.autoOpenKeyboard,
                   userName: state.settings.userName,
                   apiKey: state.settings.apiKey,
                   systemPrompt: state.settings.systemPrompt
@@ -5556,6 +5617,7 @@
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
           showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
@@ -5571,6 +5633,7 @@
             language: state.settings.language,
             enterToSend: state.settings.enterToSend,
             showScrollArrow: state.settings.showScrollArrow,
+            autoOpenKeyboard: state.settings.autoOpenKeyboard,
             userName: state.settings.userName,
             apiKey: state.settings.apiKey,
             systemPrompt: state.settings.systemPrompt
@@ -5587,6 +5650,7 @@
           language: state.settings.language,
           enterToSend: state.settings.enterToSend,
           showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
           systemPrompt: state.settings.systemPrompt
@@ -5618,6 +5682,7 @@
         closeSettings: closeSettings,
         toggleEnterToSend: toggleEnterToSend,
         toggleScrollArrow: toggleScrollArrow,
+        toggleAutoKeyboard: toggleAutoKeyboard,
         toggleKeyVisibility: toggleKeyVisibility,
         exportAccountData: exportAccountData,
         triggerImportData: triggerImportData,

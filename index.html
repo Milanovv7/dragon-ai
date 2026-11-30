@@ -55,6 +55,7 @@
        ========================================================================= */
     :root {
       --bg-app: #ffffff;
+      --bg-app-rgb: 255, 255, 255;
       --bg-sidebar: #f7f7f8;
       --bg-elevated: #f2f2f5;
       --bg-card: #ffffff;
@@ -83,6 +84,7 @@
 
     html.dark {
       --bg-app: #0d0d0f;
+      --bg-app-rgb: 13, 13, 15;
       --bg-sidebar: #141417;
       --bg-elevated: #1e1e23;
       --bg-card: #16161a;
@@ -1410,7 +1412,14 @@
       bottom: 0;
       z-index: 20;
       padding: 18px 14px max(12px, var(--safe-bottom));
-      background: linear-gradient(to top, var(--bg-app) 0%, var(--bg-app) 34%, transparent 100%);
+      background: linear-gradient(
+        to top,
+        rgba(var(--bg-app-rgb), 1) 0%,
+        rgba(var(--bg-app-rgb), 0.88) calc(var(--safe-bottom) + 14px),
+        rgba(var(--bg-app-rgb), 0.36) calc(var(--safe-bottom) + 42px),
+        rgba(var(--bg-app-rgb), 0) calc(var(--safe-bottom) + 64px),
+        rgba(var(--bg-app-rgb), 0) 100%
+      );
       pointer-events: none;
     }
 

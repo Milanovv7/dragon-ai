@@ -323,10 +323,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       background-color: var(--bg-app);
-      padding: max(20px, env(safe-area-inset-top)) 20px var(--safe-bottom);
-      overflow-y: auto;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(140px, calc(var(--safe-bottom) + 90px));
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
     }
 
     .auth-top-bar {
@@ -334,6 +337,7 @@
       max-width: 520px;
       display: flex;
       justify-content: flex-end;
+      flex-shrink: 0;
     }
 
     .icon-btn {
@@ -354,6 +358,7 @@
       align-items: center;
       text-align: center;
       margin: auto 0;
+      flex-shrink: 0;
     }
 
     .brand-title {
@@ -549,6 +554,7 @@
       text-align: center;
       line-height: 1.45;
       margin-top: 16px;
+      flex-shrink: 0;
     }
 
     /* =========================================================================
@@ -999,6 +1005,40 @@
       background: linear-gradient(135deg, rgba(2, 132, 199, 0.14), rgba(56, 189, 248, 0.18));
       border: 1px solid rgba(56, 189, 248, 0.32);
       color: var(--accent-blue);
+    }
+
+    .quiz-card-wrap {
+      margin-top: 14px;
+      padding: 18px;
+      border-radius: 22px;
+      background-color: var(--bg-sidebar);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .quiz-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .quiz-topic-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-blue);
+    }
+
+    .quiz-score-pill {
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background-color: var(--bg-elevated);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
     }
 
     .quiz-q-text {
@@ -2054,7 +2094,7 @@
     <div class="auth-center">
       <h1 class="brand-title anim-fade-up">Welcome to DragonAI</h1>
       <p class="brand-subtitle anim-fade-up" style="animation-delay: 60ms;">
-        Your fast, minimalist AI workspace for everyday chat, coding, file analysis, and interactive learning.
+        Your fast, minimalist AI workspace for everyday chat, coding, file analysis, interactive learning, and live app building.
       </p>
 
       <div style="width: 100%; max-width: 340px; margin-top: 28px;" class="anim-fade-up">
@@ -2126,30 +2166,37 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
               </svg>
             </a>
-            <input
-              id="setup-gemini-key"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="Paste your Gemini API key (AIzaSy...)"
-              class="form-input"
-              style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;"
-            />
+            <div class="api-input-wrap" style="margin-top: 0;">
+              <input
+                id="setup-gemini-key"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Paste your Gemini API key (AIzaSy...)"
+                class="form-input"
+                style="padding-right: 68px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;"
+              />
+              <button
+                id="btn-paste-setup-key"
+                type="button"
+                onclick="window.DragonApp && window.DragonApp.pasteSetupApiKey()"
+                class="api-vis-btn btn-spring"
+              >Paste</button>
+            </div>
           </div>
 
-          <button type="submit" class="btn-pill-primary btn-spring hover-primary">
+          <button type="submit" class="btn-pill-primary btn-spring hover-primary" style="margin-top: 14px;">
             <span>Save &amp; Continue</span>
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+            </svg>
           </button>
-
-          <p class="setting-desc" style="margin-top: 12px; text-align: center; font-size: 12px;">
-            Your Gemini API key is required and stays stored locally on your device.
-          </p>
         </form>
       </div>
     </div>
 
     <p class="auth-footer-note anim-fade-in">
-      All your chats and settings stay stored locally on this device. Use Export / Import in Settings anytime to transfer your data.
+      Your API key is saved locally in your browser and never sent to any external server except Google Gemini.
     </p>
   </section>
 
@@ -2166,15 +2213,15 @@
     </div>
 
     <div class="auth-center">
-      <h1 class="brand-title anim-fade-up" style="font-size: clamp(1.6rem, 5vw, 2.25rem);">How should DragonAI call you?</h1>
-      <p class="brand-subtitle anim-fade-up" style="animation-delay: 60ms;">
-        Enter your name or nickname for personalized greetings and responses. You can change this anytime in Settings.
+      <h1 class="brand-title anim-fade-up">How should DragonAI call you?</h1>
+      <p class="brand-subtitle anim-fade-up" style="animation-delay: 50ms;">
+        Add your name or nickname for personalized greetings and replies. You can edit this anytime in Settings.
       </p>
 
       <div class="auth-card anim-fade-up" style="animation-delay: 110ms;">
-        <form id="user-name-form" onsubmit="if(window.DragonApp){window.DragonApp.saveInitialUserName(event);}return false;" novalidate>
+        <form onsubmit="if(window.DragonApp){window.DragonApp.saveInitialUserName(event);}return false;" novalidate>
           <div class="form-group">
-            <label for="setup-user-name" class="form-label">Your Name / Nickname</label>
+            <label for="setup-user-name" class="form-label">Your name or nickname</label>
             <input
               id="setup-user-name"
               type="text"
@@ -2185,70 +2232,56 @@
             />
           </div>
 
-          <button type="submit" class="btn-pill-primary btn-spring hover-primary">
+          <button type="submit" class="btn-pill-primary btn-spring hover-primary" style="margin-top: 14px;">
             <span>Continue to DragonAI</span>
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+            </svg>
           </button>
 
           <button type="button" onclick="window.DragonApp && window.DragonApp.skipInitialUserName()" class="btn-pill-secondary btn-spring hover-elevate">
-            <span>Skip</span>
+            <span>Skip for now</span>
           </button>
         </form>
       </div>
     </div>
-
-    <p class="auth-footer-note anim-fade-in">
-      You can update how DragonAI addresses you anytime under Settings.
-    </p>
   </section>
 
   <!-- ===================================================================== -->
-  <!-- 2. MAIN WORKSPACE SHELL                                               -->
+  <!-- 2. MAIN WORKSPACE (SIDEBAR + CHAT + BUILD PREVIEW)                    -->
   <!-- ===================================================================== -->
-  <div id="app-shell" class="screen-layer app-shell">
+  <div id="app-shell" class="screen-layer app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="window.DragonApp && window.DragonApp.closeSidebar()"></div>
 
-    <!-- Mobile Backdrop -->
-    <div id="sidebar-backdrop" onclick="window.DragonApp && window.DragonApp.closeSidebar()" class="sidebar-backdrop"></div>
-
-    <!-- Collapsible Chat History Sidebar -->
+    <!-- Collapsible Acrylic Chat Sidebar -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <button id="btn-new-chat" type="button" onclick="window.DragonApp && window.DragonApp.startNewChat()" class="btn-new-chat btn-spring hover-elevate">
           <span>New chat</span>
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
           </svg>
         </button>
-
-        <button id="btn-close-sidebar" type="button" onclick="window.DragonApp && window.DragonApp.closeSidebar()" aria-label="Close sidebar" class="icon-btn btn-spring hover-elevate">
-          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        <button type="button" onclick="window.DragonApp && window.DragonApp.closeSidebar()" aria-label="Close sidebar" class="icon-btn btn-spring hover-elevate">
+          <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
           </svg>
         </button>
       </div>
 
-      <!-- Search Chats Input -->
       <div class="sidebar-search-wrap">
         <svg class="sidebar-search-icon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <circle cx="11" cy="11" r="7"/>
-          <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+          <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
         </svg>
-        <input
-          id="sidebar-search-input"
-          type="search"
-          autocomplete="off"
-          placeholder="Search chats..."
-          class="sidebar-search-input"
-        />
+        <input id="sidebar-search-input" type="search" autocomplete="off" placeholder="Search chats..." class="sidebar-search-input" />
         <button id="btn-clear-search" type="button" onclick="window.DragonApp && window.DragonApp.clearSearch()" aria-label="Clear search" class="sidebar-search-clear hidden">×</button>
       </div>
 
-      <!-- Chat List -->
       <div id="chat-list" class="chat-list"></div>
 
-      <!-- Sidebar Footer -->
       <div class="sidebar-footer">
         <button id="btn-install-pwa" type="button" onclick="window.DragonApp && window.DragonApp.triggerPwaInstall()" class="sidebar-action-btn btn-spring hover-elevate hidden">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
           </svg>
           <span>Install DragonAI App</span>
@@ -2256,46 +2289,46 @@
 
         <button id="btn-sidebar-settings" type="button" onclick="window.DragonApp && window.DragonApp.openSettings()" class="sidebar-action-btn btn-spring hover-elevate">
           <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-            <circle cx="12" cy="12" r="3"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
           </svg>
           <span>Settings</span>
         </button>
       </div>
     </aside>
 
-    <!-- Main Chat Area -->
+    <!-- Main Chat Column -->
     <main class="main-column">
-      <!-- Top Header -->
       <header class="top-header">
         <div class="header-left">
-          <button id="btn-open-sidebar" type="button" onclick="window.DragonApp && window.DragonApp.toggleSidebar()" aria-label="Toggle sidebar" title="Toggle sidebar" class="icon-btn btn-spring hover-elevate">
+          <button type="button" onclick="window.DragonApp && window.DragonApp.toggleSidebar()" aria-label="Toggle sidebar" class="icon-btn btn-spring hover-elevate">
             <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"/>
             </svg>
           </button>
 
+          <!-- Mode Switcher (DragonAI / DragonAI Learn / DragonAI Build) -->
           <div id="mode-switcher-wrap" class="mode-switcher-wrap">
-            <button id="btn-mode-switcher" type="button" onclick="window.DragonApp && window.DragonApp.toggleModeMenu(event)" aria-haspopup="true" aria-expanded="false" class="mode-trigger-btn btn-spring hover-elevate">
-              <span id="header-mode-title">DragonAI</span>
+            <button id="btn-mode-switcher" type="button" onclick="window.DragonApp && window.DragonApp.toggleModeMenu(event)" aria-expanded="false" class="mode-trigger-btn btn-spring hover-elevate">
+              <span>DragonAI</span>
               <span id="header-learn-pill" class="mode-trigger-pill hidden">Learn</span>
-              <svg class="mode-chevron" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <svg class="mode-chevron" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
               </svg>
             </button>
 
-            <div id="mode-dropdown" class="mode-dropdown hidden anim-scale-in" role="menu">
-              <button id="mode-opt-standard" type="button" role="menuitem" onclick="window.DragonApp && window.DragonApp.selectMode('standard')" class="mode-option-btn is-active hover-elevate">
+            <div id="mode-dropdown" class="mode-dropdown hidden anim-scale-in">
+              <button id="mode-opt-standard" type="button" onclick="window.DragonApp && window.DragonApp.selectMode('standard')" class="mode-option-btn is-active btn-spring hover-elevate">
                 <div>
                   <div class="mode-option-title">DragonAI</div>
                   <div id="mode-desc-standard" class="mode-option-desc">Everyday minimalist AI chat &amp; coding</div>
                 </div>
-                <svg id="mode-check-standard" class="mode-check" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <svg id="mode-check-standard" class="mode-check" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
                 </svg>
               </button>
 
-              <button id="mode-opt-learn" type="button" role="menuitem" onclick="window.DragonApp && window.DragonApp.selectMode('learn')" class="mode-option-btn hover-elevate">
+              <button id="mode-opt-learn" type="button" onclick="window.DragonApp && window.DragonApp.selectMode('learn')" class="mode-option-btn btn-spring hover-elevate">
                 <div>
                   <div class="mode-option-title">
                     <span>DragonAI</span>
@@ -2303,12 +2336,12 @@
                   </div>
                   <div id="mode-desc-learn" class="mode-option-desc">Upload notes, take interactive quizzes &amp; flashcards</div>
                 </div>
-                <svg id="mode-check-learn" class="mode-check hidden" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <svg id="mode-check-learn" class="mode-check hidden" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
                 </svg>
               </button>
 
-              <button id="mode-opt-build" type="button" role="menuitem" onclick="window.DragonApp && window.DragonApp.selectMode('build')" class="mode-option-btn hover-elevate">
+              <button id="mode-opt-build" type="button" onclick="window.DragonApp && window.DragonApp.selectMode('build')" class="mode-option-btn btn-spring hover-elevate">
                 <div>
                   <div class="mode-option-title">
                     <span>DragonAI</span>
@@ -2316,7 +2349,7 @@
                   </div>
                   <div id="mode-desc-build" class="mode-option-desc">Build interactive web apps with live preview &amp; export</div>
                 </div>
-                <svg id="mode-check-build" class="mode-check hidden" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <svg id="mode-check-build" class="mode-check hidden" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
                 </svg>
               </button>
@@ -3400,6 +3433,36 @@
         updateScreenVisibility();
       }
 
+      async function pasteSetupApiKey() {
+        if (!setupGeminiKeyInput) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            var clipText = await navigator.clipboard.readText();
+            if (clipText && clipText.trim()) {
+              setupGeminiKeyInput.value = clipText.trim();
+              setupGeminiKeyInput.focus();
+              showToast(state.settings.language === 'mk' ? 'API клучот е залепен!' : 'API key pasted!');
+              return;
+            }
+          }
+          setupGeminiKeyInput.focus();
+          showToast(state.settings.language === 'mk' ? 'Допрете и изберете Залепи (Paste)' : 'Tap and select Paste in the box');
+        } catch (err) {
+          setupGeminiKeyInput.focus();
+          showToast(state.settings.language === 'mk' ? 'Допрете и изберете Залепи (Paste)' : 'Tap and select Paste in the box');
+        }
+      }
+
+      if (setupGeminiKeyInput) {
+        setupGeminiKeyInput.addEventListener('focus', function () {
+          setTimeout(function () {
+            try {
+              setupGeminiKeyInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } catch (e) {}
+          }, 260);
+        });
+      }
+
       function saveInitialApiKey(e) {
         if (e) e.preventDefault();
         var key = (setupGeminiKeyInput.value || '').trim();
@@ -4201,11 +4264,9 @@
           function redrawQuiz() {
             wrap.innerHTML = '';
 
-            var answeredCount = 0;
             var correctCount = 0;
             studyData.questions.forEach(function (q) {
               if (q.selectedIndex !== null && q.selectedIndex !== undefined) {
-                answeredCount++;
                 if (q.selectedIndex === q.correctIndex) correctCount++;
               }
             });
@@ -5464,6 +5525,7 @@
         setTheme: setTheme,
         setLanguage: setLanguage,
         continueFromWelcome: continueFromWelcome,
+        pasteSetupApiKey: pasteSetupApiKey,
         saveInitialApiKey: saveInitialApiKey,
         saveInitialUserName: saveInitialUserName,
         skipInitialUserName: skipInitialUserName,

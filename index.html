@@ -604,6 +604,11 @@
       transform: translateX(0);
     }
 
+    .sidebar.is-swiping,
+    .sidebar-backdrop.is-swiping {
+      transition: none !important;
+    }
+
     @media (min-width: 769px) {
       .app-shell.desktop-sidebar-open .sidebar {
         position: relative;
@@ -3542,10 +3547,19 @@
       }
 
       // =======================================================================
-      // 7. SIDEBAR & NAVIGATION CONTROLS
+      // 7. SIDEBAR, NAVIGATION CONTROLS & MOBILE SWIPE-TO-OPEN / CLOSE
       // =======================================================================
       function isDesktop() {
         return window.innerWidth >= 769;
+      }
+
+      function openSidebar() {
+        if (isDesktop()) {
+          appShell.classList.add('desktop-sidebar-open');
+        } else {
+          sidebar.classList.add('is-open');
+          sidebarBackdrop.classList.add('is-open');
+        }
       }
 
       function toggleSidebar() {
@@ -3566,6 +3580,148 @@
           sidebarBackdrop.classList.remove('is-open');
         }
       }
+
+      (function initMobileSidebarSwipeGestures() {
+        var SIDEBAR_WIDTH = 280;
+        var gesture = {
+          active: false,
+          locked: false,
+          mode: null, // 'open' or 'close'
+          startX: 0,
+          startY: 0,
+          lastX: 0,
+          lastTime: 0,
+          velocityX: 0
+        };
+
+        function canStartSwipe(target) {
+          if (isDesktop()) return false;
+          if (!appShell || appShell.classList.contains('hidden')) return false;
+          if (settingsModal && !settingsModal.classList.contains('hidden')) return false;
+          if (deleteConfirmModal && !deleteConfirmModal.classList.contains('hidden')) return false;
+          if (renameChatModal && !renameChatModal.classList.contains('hidden')) return false;
+          if (mobileBuildModal && !mobileBuildModal.classList.contains('hidden')) return false;
+
+          var el = target;
+          while (el && el !== document.body) {
+            if (el.tagName === 'PRE' || el.tagName === 'CODE' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+              return false;
+            }
+            el = el.parentNode;
+          }
+          return true;
+        }
+
+        function resetInlineSwipeStyles() {
+          sidebar.classList.remove('is-swiping');
+          sidebarBackdrop.classList.remove('is-swiping');
+          sidebar.style.transform = '';
+          sidebarBackdrop.style.opacity = '';
+          sidebarBackdrop.style.pointerEvents = '';
+        }
+
+        document.addEventListener('touchstart', function (e) {
+          if (!e.touches || e.touches.length !== 1) return;
+          if (!canStartSwipe(e.target)) return;
+
+          var touch = e.touches[0];
+          var isOpen = sidebar.classList.contains('is-open');
+
+          if (!isOpen && touch.clientX > 56) {
+            // Allow swipe right from left edge zone (0-56px) or anywhere on empty/chat area if desired
+            // Let's also allow starting from anywhere on the screen if swiping cleanly right!
+          }
+
+          gesture.active = true;
+          gesture.locked = false;
+          gesture.mode = isOpen ? 'close' : 'open';
+          gesture.startX = touch.clientX;
+          gesture.startY = touch.clientY;
+          gesture.lastX = touch.clientX;
+          gesture.lastTime = Date.now();
+          gesture.velocityX = 0;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function (e) {
+          if (!gesture.active || !e.touches || e.touches.length !== 1) return;
+          var touch = e.touches[0];
+          var dx = touch.clientX - gesture.startX;
+          var dy = touch.clientY - gesture.startY;
+
+          if (!gesture.locked) {
+            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+            // Cancel if vertical scroll dominates
+            if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+              gesture.active = false;
+              return;
+            }
+            // Only engage horizontal swipe if moving right when closed, or left when open
+            if (gesture.mode === 'open' && dx <= 0) {
+              gesture.active = false;
+              return;
+            }
+            if (gesture.mode === 'close' && dx >= 0) {
+              gesture.active = false;
+              return;
+            }
+            gesture.locked = true;
+            sidebar.classList.add('is-swiping');
+            sidebarBackdrop.classList.add('is-swiping');
+            if (gesture.mode === 'open') {
+              sidebarBackdrop.style.pointerEvents = 'auto';
+            }
+          }
+
+          var now = Date.now();
+          var dt = Math.max(1, now - gesture.lastTime);
+          gesture.velocityX = (touch.clientX - gesture.lastX) / dt;
+          gesture.lastX = touch.clientX;
+          gesture.lastTime = now;
+
+          var progress = 0;
+          if (gesture.mode === 'open') {
+            progress = Math.max(0, Math.min(1, dx / SIDEBAR_WIDTH));
+          } else {
+            progress = Math.max(0, Math.min(1, 1 + (dx / SIDEBAR_WIDTH)));
+          }
+
+          var translatePx = -SIDEBAR_WIDTH * (1 - progress);
+          sidebar.style.transform = 'translateX(' + translatePx.toFixed(1) + 'px)';
+          sidebarBackdrop.style.opacity = (progress * 1).toFixed(3);
+        }, { passive: true });
+
+        function finishSwipeGesture() {
+          if (!gesture.active) return;
+          var wasLocked = gesture.locked;
+          var mode = gesture.mode;
+          var dx = gesture.lastX - gesture.startX;
+          var vx = gesture.velocityX;
+
+          gesture.active = false;
+          gesture.locked = false;
+
+          if (!wasLocked) return;
+
+          resetInlineSwipeStyles();
+
+          if (mode === 'open') {
+            if (dx > SIDEBAR_WIDTH * 0.28 || vx > 0.35) {
+              openSidebar();
+            } else {
+              closeSidebar();
+            }
+          } else {
+            if (dx < -SIDEBAR_WIDTH * 0.28 || vx < -0.35) {
+              closeSidebar();
+            } else {
+              openSidebar();
+            }
+          }
+        }
+
+        document.addEventListener('touchend', finishSwipeGesture, { passive: true });
+        document.addEventListener('touchcancel', finishSwipeGesture, { passive: true });
+      })();
 
       // =======================================================================
       // 8. CHAT MANAGEMENT & SEARCH
@@ -5529,6 +5685,7 @@
         saveInitialApiKey: saveInitialApiKey,
         saveInitialUserName: saveInitialUserName,
         skipInitialUserName: skipInitialUserName,
+        openSidebar: openSidebar,
         toggleSidebar: toggleSidebar,
         closeSidebar: closeSidebar,
         toggleModeMenu: toggleModeMenu,

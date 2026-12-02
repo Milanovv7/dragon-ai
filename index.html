@@ -60,6 +60,7 @@
       --bg-sidebar-glass: rgba(247, 247, 248, 0.72);
       --bg-elevated: #f2f2f5;
       --bg-card: #ffffff;
+      --bg-card-rgb: 255, 255, 255;
       --bg-user-bubble: #f0f0f3;
       --bg-dock: rgba(255, 255, 255, 0.48);
       --bg-header: rgba(255, 255, 255, 0.82);
@@ -91,6 +92,7 @@
       --bg-sidebar-glass: rgba(20, 20, 23, 0.72);
       --bg-elevated: #1e1e23;
       --bg-card: #16161a;
+      --bg-card-rgb: 22, 22, 26;
       --bg-user-bubble: #202026;
       --bg-dock: rgba(22, 22, 26, 0.48);
       --bg-header: rgba(13, 13, 15, 0.82);
@@ -470,6 +472,17 @@
       border: 1px solid var(--border-subtle);
       text-align: left;
       box-shadow: var(--shadow-sm);
+    }
+
+    #apikey-setup-card {
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.iphone-setup-kb-open #apikey-setup-card {
+      position: relative;
+      z-index: 50;
+      transform: translateY(calc(-1 * var(--iphone-setup-kb-lift, 0px)));
+      box-shadow: var(--shadow-lg);
     }
 
     .btn-get-api-key {
@@ -1686,6 +1699,7 @@
     }
 
     .modal-card {
+      position: relative;
       width: 100%;
       max-width: 430px;
       border-radius: 26px;
@@ -1696,11 +1710,53 @@
     }
 
     .modal-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border-subtle);
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      padding: 14px 20px 20px;
+      border-bottom: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      background: linear-gradient(
+        to bottom,
+        rgba(var(--bg-card-rgb), 1) 0%,
+        rgba(var(--bg-card-rgb), 0.88) 38%,
+        rgba(var(--bg-card-rgb), 0.36) 72%,
+        rgba(var(--bg-card-rgb), 0) 100%
+      );
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .modal-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 0%,
+        #000 40%,
+        rgba(0, 0, 0, 0.45) 72%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        #000 0%,
+        #000 40%,
+        rgba(0, 0, 0, 0.45) 72%,
+        transparent 100%
+      );
+    }
+
+    .modal-header > * {
+      pointer-events: auto;
     }
 
     .modal-title {
@@ -1709,7 +1765,7 @@
     }
 
     .modal-body {
-      padding: 20px;
+      padding: 66px 20px 20px;
       max-height: 75vh;
       overflow-y: auto;
       display: flex;
@@ -1934,7 +1990,6 @@
       color: #ffffff;
     }
 
-    /* Desktop Split Preview Pane (Right side of screen) */
     .build-preview-pane {
       display: none;
       flex-direction: column;
@@ -2044,7 +2099,6 @@
       background-color: #ffffff;
     }
 
-    /* Full-Screen Mobile Preview Overlay with Draggable Close (X) Button */
     .mobile-build-modal {
       position: fixed;
       inset: 0;
@@ -2171,7 +2225,7 @@
         </div>
       </div>
 
-      <div class="auth-card anim-fade-up" style="animation-delay: 140ms;">
+      <div id="apikey-setup-card" class="auth-card anim-fade-up" style="animation-delay: 140ms;">
         <form id="apikey-setup-form" onsubmit="if(window.DragonApp){window.DragonApp.saveInitialApiKey(event);}return false;" novalidate>
           <div class="form-group">
             <label for="setup-gemini-key" class="form-label">Google Gemini API Key</label>
@@ -2883,11 +2937,27 @@
       }
 
       // =======================================================================
-      // 2. APPLICATION STATE
+      // 2. APPLICATION STATE & DEVICE HELPERS
       // =======================================================================
       var initialStore = loadOrMigrateLocalStore();
       var globalPrefs = loadGlobalPrefs();
       var initSettings = initialStore.settings || globalPrefs;
+
+      function isMobileDevice() {
+        var ua = navigator.userAgent || '';
+        var isTouchMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        return isTouchMobile || window.innerWidth < 769;
+      }
+
+      function isIphoneDevice() {
+        var ua = navigator.userAgent || '';
+        return /iPhone|iPod/i.test(ua);
+      }
+
+      function isDesktop() {
+        return window.innerWidth >= 769;
+      }
 
       var state = {
         mode: 'standard',
@@ -2908,9 +2978,9 @@
         settings: {
           theme: initSettings.theme || 'system',
           language: initSettings.language === 'mk' ? 'mk' : 'en',
-          enterToSend: Boolean(initSettings.enterToSend),
+          enterToSend: isMobileDevice() ? false : Boolean(initSettings.enterToSend),
           showScrollArrow: initSettings.showScrollArrow === undefined ? true : Boolean(initSettings.showScrollArrow),
-          autoOpenKeyboard: Boolean(initSettings.autoOpenKeyboard),
+          autoOpenKeyboard: isMobileDevice() ? false : Boolean(initSettings.autoOpenKeyboard),
           userName: initSettings.userName || globalPrefs.userName || '',
           apiKey: initSettings.apiKey || '',
           systemPrompt: initSettings.systemPrompt || ''
@@ -3484,24 +3554,37 @@
 
       if (setupGeminiKeyInput) {
         setupGeminiKeyInput.addEventListener('focus', function () {
+          if (isIphoneDevice()) {
+            setTimeout(syncViewportHeight, 60);
+            setTimeout(syncViewportHeight, 240);
+          }
           setTimeout(function () {
             try {
               setupGeminiKeyInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
             } catch (e) {}
           }, 260);
         });
+        setupGeminiKeyInput.addEventListener('blur', function () {
+          if (isIphoneDevice()) {
+            setTimeout(function () {
+              document.documentElement.classList.remove('iphone-setup-kb-open');
+              document.documentElement.style.setProperty('--iphone-setup-kb-lift', '0px');
+              syncViewportHeight();
+            }, 100);
+          }
+        });
       }
 
       function saveInitialApiKey(e) {
-        if (e) e.preventDefault();
-        var key = (setupGeminiKeyInput.value || '').trim();
-        if (!key) {
-          showToast(state.settings.language === 'mk' ? 'Ве молиме внесете го вашиот Gemini API клуч.' : 'Please enter your Gemini API key to continue.');
-          setupGeminiKeyInput.focus();
+        if (e && e.preventDefault) e.preventDefault();
+        var keyVal = setupGeminiKeyInput ? setupGeminiKeyInput.value.trim() : '';
+        if (!keyVal) {
+          showToast(state.settings.language === 'mk' ? 'Внесете ваш Google Gemini API клуч' : 'Please enter your Google Gemini API key');
+          if (setupGeminiKeyInput) setupGeminiKeyInput.focus();
           return;
         }
         state.seenWelcome = true;
-        state.settings.apiKey = key;
+        state.settings.apiKey = keyVal;
         saveGlobalPrefs({
           theme: state.settings.theme,
           language: state.settings.language,
@@ -3509,17 +3592,21 @@
           showScrollArrow: state.settings.showScrollArrow,
           autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
-          apiKey: key,
+          apiKey: keyVal,
           systemPrompt: state.settings.systemPrompt
         });
         syncStateToStorage();
         updateScreenVisibility();
-        showToast(state.settings.language === 'mk' ? 'API клучот е зачуван!' : 'Gemini API key saved!');
+        if (setupUserNameInput && !userNameScreen.classList.contains('hidden')) {
+          setTimeout(function () { setupUserNameInput.focus(); }, 120);
+        } else {
+          enterWorkspace();
+        }
       }
 
       function saveInitialUserName(e) {
-        if (e) e.preventDefault();
-        var nameVal = (setupUserNameInput.value || '').trim();
+        if (e && e.preventDefault) e.preventDefault();
+        var nameVal = setupUserNameInput ? setupUserNameInput.value.trim() : '';
         state.settings.userName = nameVal;
         state.completedNameSetup = true;
         saveGlobalPrefs({
@@ -3533,2111 +3620,70 @@
           systemPrompt: state.settings.systemPrompt
         });
         syncStateToStorage();
-        applyLanguageUI();
-        updateScreenVisibility();
         enterWorkspace();
       }
 
       function skipInitialUserName() {
         state.completedNameSetup = true;
         syncStateToStorage();
-        applyLanguageUI();
-        updateScreenVisibility();
         enterWorkspace();
       }
 
       function enterWorkspace() {
-        updateScreenVisibility();
-        applyTheme();
-        applyLanguageUI();
-        syncSettingsUI();
-        renderSidebarChats();
-
-        // Always start in a fresh New Chat when opening the app
         state.activeChatId = null;
+        if (sidebarSearchInput) sidebarSearchInput.value = '';
+        state.searchQuery = '';
+        if (btnClearSearch) btnClearSearch.classList.add('hidden');
+        applyLanguageUI();
+        applyTheme();
+        renderChatList();
         renderActiveChat();
         triggerNewChatPillGlow();
 
-        if (!isMobileDevice() && state.settings.autoOpenKeyboard && chatInputEl && !appShell.classList.contains('hidden')) {
-          setTimeout(function () {
-            try { chatInputEl.focus(); } catch (e) {}
-          }, 120);
-        }
-      }
-
-      // =======================================================================
-      // 7. SIDEBAR, NAVIGATION CONTROLS & MOBILE SWIPE-TO-OPEN / CLOSE
-      // =======================================================================
-      function isDesktop() {
-        return window.innerWidth >= 769;
-      }
-
-      function isMobileDevice() {
-        var ua = navigator.userAgent || '';
-        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) || window.innerWidth < 769;
-      }
-
-      function isIphoneDevice() {
-        return /iPhone|iPod/i.test(navigator.userAgent || '');
-      }
-
-      function openSidebar() {
-        if (isDesktop()) {
+        if (window.innerWidth >= 1024) {
           appShell.classList.add('desktop-sidebar-open');
         } else {
-          sidebar.classList.add('is-open');
-          sidebarBackdrop.classList.add('is-open');
+          closeSidebar();
         }
-      }
-
-      function toggleSidebar() {
-        if (isDesktop()) {
-          appShell.classList.toggle('desktop-sidebar-open');
-        } else {
-          var willOpen = !sidebar.classList.contains('is-open');
-          sidebar.classList.toggle('is-open', willOpen);
-          sidebarBackdrop.classList.toggle('is-open', willOpen);
+        updateScreenVisibility();
+        if (state.settings.autoOpenKeyboard && !isMobileDevice() && chatInputEl) {
+          setTimeout(function () { chatInputEl.focus(); }, 180);
         }
-      }
-
-      function closeSidebar() {
-        if (isDesktop()) {
-          appShell.classList.remove('desktop-sidebar-open');
-        } else {
-          sidebar.classList.remove('is-open');
-          sidebarBackdrop.classList.remove('is-open');
-        }
-      }
-
-      (function initMobileSidebarSwipeGestures() {
-        var SIDEBAR_WIDTH = 280;
-        var gesture = {
-          active: false,
-          locked: false,
-          mode: null, // 'open' or 'close'
-          startX: 0,
-          startY: 0,
-          lastX: 0,
-          lastTime: 0,
-          velocityX: 0
-        };
-
-        function canStartSwipe(target) {
-          if (isDesktop()) return false;
-          if (!appShell || appShell.classList.contains('hidden')) return false;
-          if (settingsModal && !settingsModal.classList.contains('hidden')) return false;
-          if (deleteConfirmModal && !deleteConfirmModal.classList.contains('hidden')) return false;
-          if (renameChatModal && !renameChatModal.classList.contains('hidden')) return false;
-          if (mobileBuildModal && !mobileBuildModal.classList.contains('hidden')) return false;
-
-          var el = target;
-          while (el && el !== document.body) {
-            if (el.tagName === 'PRE' || el.tagName === 'CODE' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-              return false;
-            }
-            el = el.parentNode;
-          }
-          return true;
-        }
-
-        function resetInlineSwipeStyles() {
-          sidebar.classList.remove('is-swiping');
-          sidebarBackdrop.classList.remove('is-swiping');
-          sidebar.style.transform = '';
-          sidebarBackdrop.style.opacity = '';
-          sidebarBackdrop.style.pointerEvents = '';
-        }
-
-        document.addEventListener('touchstart', function (e) {
-          if (!e.touches || e.touches.length !== 1) return;
-          if (!canStartSwipe(e.target)) return;
-
-          var touch = e.touches[0];
-          var isOpen = sidebar.classList.contains('is-open');
-
-          if (!isOpen && touch.clientX > 56) {
-            // Allow swipe right from left edge zone (0-56px) or anywhere on empty/chat area if desired
-            // Let's also allow starting from anywhere on the screen if swiping cleanly right!
-          }
-
-          gesture.active = true;
-          gesture.locked = false;
-          gesture.mode = isOpen ? 'close' : 'open';
-          gesture.startX = touch.clientX;
-          gesture.startY = touch.clientY;
-          gesture.lastX = touch.clientX;
-          gesture.lastTime = Date.now();
-          gesture.velocityX = 0;
-        }, { passive: true });
-
-        document.addEventListener('touchmove', function (e) {
-          if (!gesture.active || !e.touches || e.touches.length !== 1) return;
-          var touch = e.touches[0];
-          var dx = touch.clientX - gesture.startX;
-          var dy = touch.clientY - gesture.startY;
-
-          if (!gesture.locked) {
-            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-            // Cancel if vertical scroll dominates
-            if (Math.abs(dy) > Math.abs(dx) * 1.15) {
-              gesture.active = false;
-              return;
-            }
-            // Only engage horizontal swipe if moving right when closed, or left when open
-            if (gesture.mode === 'open' && dx <= 0) {
-              gesture.active = false;
-              return;
-            }
-            if (gesture.mode === 'close' && dx >= 0) {
-              gesture.active = false;
-              return;
-            }
-            gesture.locked = true;
-            sidebar.classList.add('is-swiping');
-            sidebarBackdrop.classList.add('is-swiping');
-            if (gesture.mode === 'open') {
-              sidebarBackdrop.style.pointerEvents = 'auto';
-            }
-          }
-
-          var now = Date.now();
-          var dt = Math.max(1, now - gesture.lastTime);
-          gesture.velocityX = (touch.clientX - gesture.lastX) / dt;
-          gesture.lastX = touch.clientX;
-          gesture.lastTime = now;
-
-          var progress = 0;
-          if (gesture.mode === 'open') {
-            progress = Math.max(0, Math.min(1, dx / SIDEBAR_WIDTH));
-          } else {
-            progress = Math.max(0, Math.min(1, 1 + (dx / SIDEBAR_WIDTH)));
-          }
-
-          var translatePx = -SIDEBAR_WIDTH * (1 - progress);
-          sidebar.style.transform = 'translateX(' + translatePx.toFixed(1) + 'px)';
-          sidebarBackdrop.style.opacity = (progress * 1).toFixed(3);
-        }, { passive: true });
-
-        function finishSwipeGesture() {
-          if (!gesture.active) return;
-          var wasLocked = gesture.locked;
-          var mode = gesture.mode;
-          var dx = gesture.lastX - gesture.startX;
-          var vx = gesture.velocityX;
-
-          gesture.active = false;
-          gesture.locked = false;
-
-          if (!wasLocked) return;
-
-          resetInlineSwipeStyles();
-
-          if (mode === 'open') {
-            if (dx > SIDEBAR_WIDTH * 0.28 || vx > 0.35) {
-              openSidebar();
-            } else {
-              closeSidebar();
-            }
-          } else {
-            if (dx < -SIDEBAR_WIDTH * 0.28 || vx < -0.35) {
-              closeSidebar();
-            } else {
-              openSidebar();
-            }
-          }
-        }
-
-        document.addEventListener('touchend', finishSwipeGesture, { passive: true });
-        document.addEventListener('touchcancel', finishSwipeGesture, { passive: true });
-      })();
-
-      // =======================================================================
-      // 8. CHAT MANAGEMENT & SEARCH
-      // =======================================================================
-      function getActiveChat() {
-        for (var i = 0; i < state.chats.length; i++) {
-          if (state.chats[i].id === state.activeChatId) return state.chats[i];
-        }
-        return null;
-      }
-
-      function createChatObject(titleText) {
-        var cleanTitle = (titleText || '').trim().slice(0, 44) || (state.mode === 'learn' ? 'New Study Session' : (state.mode === 'build' ? 'New App Build' : 'New chat'));
-        var chat = {
-          id: createId(),
-          title: cleanTitle,
-          mode: state.mode === 'learn' ? 'learn' : (state.mode === 'build' ? 'build' : 'standard'),
-          messages: [],
-          updatedAt: Date.now()
-        };
-        state.chats.unshift(chat);
-        state.activeChatId = chat.id;
-        syncStateToStorage();
-        return chat;
-      }
-
-      function startNewChat() {
-        if (state.isGenerating) stopGeneration();
-        state.activeChatId = null;
-        state.pendingAttachments = [];
-        closeDesktopBuildPreview();
-        renderAttachments();
-        renderSidebarChats();
-        renderActiveChat();
-        if (!isDesktop()) closeSidebar();
-        triggerNewChatPillGlow();
-        if (!isMobileDevice() && state.settings.autoOpenKeyboard && chatInputEl) {
-          setTimeout(function () {
-            try { chatInputEl.focus(); } catch (e) {}
-          }, 80);
-        }
-      }
-
-      function triggerNewChatPillGlow() {
-        if (!pillBarEl) return;
-        pillBarEl.classList.remove('is-new-chat-glow');
-        if (btnAttachEl) btnAttachEl.classList.remove('is-rotating-plus');
-        void pillBarEl.offsetWidth;
-        pillBarEl.classList.add('is-new-chat-glow');
-        if (btnAttachEl) btnAttachEl.classList.add('is-rotating-plus');
-
-        clearTimeout(pillBarEl._glowTimer);
-        pillBarEl._glowTimer = setTimeout(function () {
-          pillBarEl.classList.remove('is-new-chat-glow');
-          if (btnAttachEl) btnAttachEl.classList.remove('is-rotating-plus');
-        }, 3000);
-      }
-
-      function openRenameChatModal(chatId) {
-        var target = null;
-        for (var i = 0; i < state.chats.length; i++) {
-          if (state.chats[i].id === chatId) {
-            target = state.chats[i];
-            break;
-          }
-        }
-        if (!target) return;
-        state.pendingRenameChatId = chatId;
-        if (renameChatInputEl) {
-          renameChatInputEl.value = target.title || '';
-        }
-        if (renameChatModal) {
-          renameChatModal.classList.remove('hidden');
-          setTimeout(function () {
-            if (renameChatInputEl) {
-              renameChatInputEl.focus();
-              renameChatInputEl.select();
-            }
-          }, 50);
-        }
-      }
-
-      function cancelRenameChat() {
-        state.pendingRenameChatId = null;
-        if (renameChatModal) renameChatModal.classList.add('hidden');
-      }
-
-      function confirmRenameChat(e) {
-        if (e) e.preventDefault();
-        if (!state.pendingRenameChatId) return;
-        var nextTitle = renameChatInputEl ? renameChatInputEl.value.trim() : '';
-        if (!nextTitle) return;
-        for (var i = 0; i < state.chats.length; i++) {
-          if (state.chats[i].id === state.pendingRenameChatId) {
-            state.chats[i].title = nextTitle.slice(0, 80);
-            state.chats[i].updatedAt = Date.now();
-            break;
-          }
-        }
-        state.pendingRenameChatId = null;
-        if (renameChatModal) renameChatModal.classList.add('hidden');
-        syncStateToStorage();
-        renderSidebarChats();
-        showToast(t('chatRenamedToast'));
-      }
-
-      function requestDeleteChat(chatId) {
-        state.pendingDeleteChatId = chatId;
-        var target = null;
-        for (var i = 0; i < state.chats.length; i++) {
-          if (state.chats[i].id === chatId) {
-            target = state.chats[i];
-            break;
-          }
-        }
-        var label = target && target.title ? '"' + target.title + '"' : 'this conversation';
-        deleteConfirmText.textContent = 'Are you sure you want to permanently delete ' + label + '?';
-        deleteConfirmModal.classList.remove('hidden');
-      }
-
-      function cancelDeleteChat() {
-        state.pendingDeleteChatId = null;
-        deleteConfirmModal.classList.add('hidden');
-      }
-
-      function confirmDeleteChat() {
-        var chatId = state.pendingDeleteChatId;
-        deleteConfirmModal.classList.add('hidden');
-        state.pendingDeleteChatId = null;
-        if (!chatId) return;
-
-        if (state.activeChatId === chatId && state.isGenerating) {
-          stopGeneration();
-        }
-        state.chats = state.chats.filter(function (c) { return c.id !== chatId; });
-        if (state.activeChatId === chatId) {
-          state.activeChatId = state.chats.length > 0 ? state.chats[0].id : null;
-          closeDesktopBuildPreview();
-        }
-        syncStateToStorage();
-        renderSidebarChats();
-        renderActiveChat();
-        showToast('Chat deleted');
-      }
-
-      function clearSearch() {
-        state.searchQuery = '';
-        sidebarSearchInput.value = '';
-        btnClearSearch.classList.add('hidden');
-        renderSidebarChats();
-      }
-
-      function renderSidebarChats() {
-        chatListEl.innerHTML = '';
-        var query = (state.searchQuery || '').trim().toLowerCase();
-
-        var filtered = [];
-        for (var i = 0; i < state.chats.length; i++) {
-          var c = state.chats[i];
-          if (!query) {
-            filtered.push({ chat: c, snippet: '' });
-            continue;
-          }
-          var titleMatch = (c.title || '').toLowerCase().indexOf(query) !== -1;
-          var msgSnippet = '';
-          if (Array.isArray(c.messages)) {
-            for (var m = 0; m < c.messages.length; m++) {
-              var txt = c.messages[m].text || '';
-              var pos = txt.toLowerCase().indexOf(query);
-              if (pos !== -1) {
-                var start = Math.max(0, pos - 18);
-                msgSnippet = (start > 0 ? '…' : '') + txt.slice(start, start + 54).replace(/\s+/g, ' ');
-                break;
-              }
-            }
-          }
-          if (titleMatch || msgSnippet) {
-            filtered.push({ chat: c, snippet: msgSnippet });
-          }
-        }
-
-        if (filtered.length === 0) {
-          var empty = document.createElement('div');
-          empty.className = 'chat-list-empty';
-          empty.textContent = query ? t('noMatchingChats') : t('noConversations');
-          chatListEl.appendChild(empty);
-          return;
-        }
-
-        filtered.forEach(function (entry) {
-          var chat = entry.chat;
-          var row = document.createElement('div');
-          row.className = 'chat-row' + (chat.id === state.activeChatId ? ' is-active' : '');
-
-          var content = document.createElement('div');
-          content.className = 'chat-row-content';
-
-          var header = document.createElement('div');
-          header.className = 'chat-row-header';
-
-          var title = document.createElement('span');
-          title.className = 'chat-row-title';
-          title.textContent = chat.title || t('newChat');
-          header.appendChild(title);
-
-          if (chat.mode === 'learn') {
-            var badge = document.createElement('span');
-            badge.className = 'learn-badge';
-            badge.textContent = t('learnBadge');
-            header.appendChild(badge);
-          } else if (chat.mode === 'build') {
-            var buildBadge = document.createElement('span');
-            buildBadge.className = 'build-badge';
-            buildBadge.textContent = t('buildBadge');
-            header.appendChild(buildBadge);
-          }
-
-          content.appendChild(header);
-
-          if (entry.snippet) {
-            var snip = document.createElement('div');
-            snip.className = 'chat-row-snippet';
-            snip.textContent = entry.snippet;
-            content.appendChild(snip);
-          }
-
-          var actionsWrap = document.createElement('div');
-          actionsWrap.className = 'chat-row-actions';
-
-          var renameBtn = document.createElement('button');
-          renameBtn.type = 'button';
-          renameBtn.className = 'chat-rename-btn hover-elevate';
-          renameBtn.setAttribute('aria-label', t('renameBtnLabel'));
-          renameBtn.title = t('renameBtnLabel');
-          renameBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>';
-
-          renameBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            openRenameChatModal(chat.id);
-          });
-
-          var delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'chat-del-btn hover-danger';
-          delBtn.setAttribute('aria-label', 'Delete chat');
-          delBtn.title = 'Delete chat';
-          delBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
-
-          delBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            requestDeleteChat(chat.id);
-          });
-
-          actionsWrap.appendChild(renameBtn);
-          actionsWrap.appendChild(delBtn);
-
-          row.addEventListener('click', function () {
-            if (state.isGenerating) stopGeneration();
-            state.activeChatId = chat.id;
-            state.mode = chat.mode === 'learn' ? 'learn' : (chat.mode === 'build' ? 'build' : 'standard');
-            updateModeUI();
-            renderSidebarChats();
-            renderActiveChat();
-
-            var latestBuild = null;
-            if (Array.isArray(chat.messages)) {
-              for (var k = chat.messages.length - 1; k >= 0; k--) {
-                if (chat.messages[k].buildApp && chat.messages[k].buildApp.html) {
-                  latestBuild = chat.messages[k].buildApp;
-                  break;
-                }
-              }
-            }
-            if (latestBuild && window.innerWidth >= 900) {
-              openBuildPreview(latestBuild, true);
-            } else {
-              closeDesktopBuildPreview();
-            }
-
-            if (!isDesktop()) closeSidebar();
-          });
-
-          row.appendChild(content);
-          row.appendChild(actionsWrap);
-          chatListEl.appendChild(row);
-        });
-      }
-
-      // =======================================================================
-      // 9. LOCALIZATION UI & DRAGONAI MODE SWITCHER (STANDARD / LEARN / BUILD)
-      // =======================================================================
-      function applyLanguageUI() {
-        var newChatSpan = document.querySelector('#btn-new-chat span');
-        if (newChatSpan) newChatSpan.textContent = t('newChat');
-        if (sidebarSearchInput) sidebarSearchInput.placeholder = t('searchChats');
-        var settingsSpan = document.querySelector('#btn-sidebar-settings span');
-        if (settingsSpan) settingsSpan.textContent = t('settings');
-        var installSpan = document.querySelector('#btn-install-pwa span');
-        if (installSpan) installSpan.textContent = t('installApp');
-
-        var descStd = document.getElementById('mode-desc-standard');
-        if (descStd) descStd.textContent = t('modeStandardDesc');
-        var descLrn = document.getElementById('mode-desc-learn');
-        if (descLrn) descLrn.textContent = t('modeLearnDesc');
-        var optLrnBadge = document.getElementById('mode-opt-learn-badge');
-        if (optLrnBadge) optLrnBadge.textContent = t('learnBadge');
-        var descBld = document.getElementById('mode-desc-build');
-        if (descBld) descBld.textContent = t('modeBuildDesc');
-        var optBldBadge = document.getElementById('mode-opt-build-badge');
-        if (optBldBadge) optBldBadge.textContent = t('buildBadge');
-        var vpDesk = document.getElementById('lbl-vp-desktop');
-        if (vpDesk) vpDesk.textContent = t('desktopViewBtn');
-        var vpMob = document.getElementById('lbl-vp-mobile');
-        if (vpMob) vpMob.textContent = t('mobileViewBtn');
-
-        var langBtns = document.querySelectorAll('[data-lang-opt]');
-        for (var i = 0; i < langBtns.length; i++) {
-          var b = langBtns[i];
-          if (b.getAttribute('data-lang-opt') === state.settings.language) {
-            b.classList.add('is-selected');
-          } else {
-            b.classList.remove('is-selected');
-          }
-        }
-
-        var setText = function (id, val) {
-          var el = document.getElementById(id);
-          if (el) el.textContent = val;
-        };
-        setText('desc-enter-send', t('enterSendDesc'));
-        setText('lbl-scroll-arrow', t('scrollArrowLabel'));
-        setText('desc-scroll-arrow', t('scrollArrowDesc'));
-        setText('lbl-auto-keyboard', t('autoKeyboardLabel'));
-        setText('desc-auto-keyboard', t('autoKeyboardDesc'));
-        setText('lbl-language', t('languageLabel'));
-        setText('lbl-appearance', t('appearanceLabel'));
-        setText('seg-theme-system', t('themeSystem'));
-        setText('seg-theme-light', t('themeLight'));
-        setText('seg-theme-dark', t('themeDark'));
-        setText('lbl-api-key', t('apiKeyLabel'));
-        setText('link-get-api-key', t('getApiKey'));
-        setText('desc-api-key', t('apiKeyDesc'));
-        setText('lbl-user-name', t('userNameLabel'));
-        setText('desc-user-name', t('userNameDesc'));
-        if (inputUserNameEl) inputUserNameEl.placeholder = t('userNamePlaceholder');
-        setText('lbl-custom-instructions', t('customInstructionsLabel'));
-        setText('desc-custom-instructions', t('customInstructionsDesc'));
-        setText('lbl-backup-data', t('backupLabel'));
-        setText('desc-backup-data', t('backupDesc'));
-        setText('btn-export-data', t('exportBtn'));
-        setText('btn-import-data', t('importBtn'));
-        setText('lbl-clear-chats', t('clearChatsLabel'));
-        setText('clear-chats-desc', t('clearChatsDesc'));
-        setText('btn-clear-chats', t('clearAllBtn'));
-        setText('settings-modal-title', t('settingsTitle'));
-        setText('lbl-enter-send', t('enterSendLabel'));
-        setText('rename-modal-title', t('renameChatTitle'));
-        setText('rename-input-label', t('renameInputLabel'));
-        if (renameChatInputEl) renameChatInputEl.placeholder = t('renamePlaceholder');
-        setText('btn-cancel-rename', t('cancelBtn'));
-        setText('btn-save-rename', t('saveBtn'));
-        if (btnToggleKeyVis && inputApiKeyEl) {
-          btnToggleKeyVis.textContent = inputApiKeyEl.type === 'password' ? t('show') : t('hide');
-        }
-
-        updateModeUI();
-      }
-
-      function setLanguage(langOpt) {
-        var nextLang = langOpt === 'mk' ? 'mk' : 'en';
-        state.settings.language = nextLang;
-        saveGlobalPrefs({
-          theme: state.settings.theme,
-          language: state.settings.language,
-          enterToSend: state.settings.enterToSend,
-          showScrollArrow: state.settings.showScrollArrow,
-          autoOpenKeyboard: state.settings.autoOpenKeyboard,
-          userName: state.settings.userName,
-          apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
-        });
-        syncStateToStorage();
-        applyLanguageUI();
-        renderSidebarChats();
-        renderActiveChat({ preserveScroll: true });
-        showToast(nextLang === 'mk' ? 'Јазик: Македонски' : 'Language: English');
-      }
-
-      function getPersonalizedGreeting(modeType) {
-        var name = (state.settings.userName || '').trim();
-        var isMk = state.settings.language === 'mk';
-        if (!name) {
-          if (modeType === 'learn') return t('learnEmptyTitle');
-          if (modeType === 'build') return t('buildEmptyTitle');
-          return t('emptyTitle');
-        }
-        if (modeType === 'learn') {
-          return isMk ? ('Подготвени за учење, ' + name + '?') : ('Ready to master your study material, ' + name + '?');
-        }
-        if (modeType === 'build') {
-          return isMk ? ('Што ќе изградиме денес, ' + name + '?') : ('What would you like to build today, ' + name + '?');
-        }
-        return isMk ? ('Како може DragonAI да ти помогне денес, ' + name + '?') : ('How can DragonAI help today, ' + name + '?');
-      }
-
-      function updateModeUI() {
-        var activeChat = getActiveChat();
-        var effectiveMode = activeChat ? (activeChat.mode || 'standard') : state.mode;
-        state.mode = effectiveMode;
-
-        var isLearn = effectiveMode === 'learn';
-        var isBuild = effectiveMode === 'build';
-
-        if (headerLearnPill) {
-          headerLearnPill.textContent = isBuild ? t('buildBadge') : t('learnBadge');
-          headerLearnPill.classList.toggle('is-build', isBuild);
-          headerLearnPill.classList.toggle('hidden', !isLearn && !isBuild);
-        }
-        if (modeOptStandard) modeOptStandard.classList.toggle('is-active', !isLearn && !isBuild);
-        if (modeOptLearn) modeOptLearn.classList.toggle('is-active', isLearn);
-        if (modeOptBuild) modeOptBuild.classList.toggle('is-active', isBuild);
-        if (modeCheckStandard) modeCheckStandard.classList.toggle('hidden', isLearn || isBuild);
-        if (modeCheckLearn) modeCheckLearn.classList.toggle('hidden', !isLearn);
-        if (modeCheckBuild) modeCheckBuild.classList.toggle('hidden', !isBuild);
-
-        if (chatInputEl) {
-          chatInputEl.placeholder = isBuild ? t('buildPlaceholder') : (isLearn ? t('learnPlaceholder') : t('messagePlaceholder'));
-        }
-
-        if (learnEmptyBanner) {
-          learnEmptyBanner.classList.toggle('hidden', !isLearn && !isBuild);
-          learnEmptyBanner.classList.toggle('is-build', isBuild);
-          var bannerText = document.getElementById('learn-banner-text');
-          if (bannerText) bannerText.textContent = isBuild ? t('buildBanner') : t('learnBanner');
-        }
-
-        if (emptyTitleEl) {
-          emptyTitleEl.textContent = getPersonalizedGreeting(effectiveMode);
-        }
-        if (emptySubtitleEl) {
-          emptySubtitleEl.textContent = isBuild ? t('buildEmptySubtitle') : (isLearn ? t('learnEmptySubtitle') : t('emptySubtitle'));
-        }
-
-        if (suggestionsGridEl) {
-          var list = isBuild ? t('suggestionsBuild') : (isLearn ? t('suggestionsLearn') : t('suggestionsStandard'));
-          suggestionsGridEl.innerHTML = '';
-          list.forEach(function (item) {
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'suggestion-card btn-spring hover-elevate';
-            btn.innerHTML = '<div class="suggestion-card-title">' + escapeHtml(item.title) + '</div><div class="suggestion-card-desc">' + escapeHtml(item.desc) + '</div>';
-            btn.addEventListener('click', function () {
-              if (chatInputEl) {
-                chatInputEl.value = item.prompt;
-                resizeComposer();
-                chatInputEl.focus();
-              }
-            });
-            suggestionsGridEl.appendChild(btn);
-          });
-        }
-      }
-
-      function toggleModeMenu(e) {
-        if (e) e.stopPropagation();
-        if (!modeDropdown || !modeSwitcherWrap) return;
-        var isHidden = modeDropdown.classList.contains('hidden');
-        modeDropdown.classList.toggle('hidden', !isHidden);
-        modeSwitcherWrap.classList.toggle('is-open', isHidden);
-        if (btnModeSwitcher) btnModeSwitcher.setAttribute('aria-expanded', String(isHidden));
-      }
-
-      function closeModeMenu() {
-        if (!modeDropdown || !modeSwitcherWrap) return;
-        modeDropdown.classList.add('hidden');
-        modeSwitcherWrap.classList.remove('is-open');
-        if (btnModeSwitcher) btnModeSwitcher.setAttribute('aria-expanded', 'false');
-      }
-
-      function selectMode(nextMode) {
-        var normalized = nextMode === 'learn' ? 'learn' : (nextMode === 'build' ? 'build' : 'standard');
-        closeModeMenu();
-        var activeChat = getActiveChat();
-        if (activeChat && activeChat.messages.length === 0) {
-          activeChat.mode = normalized;
-          syncStateToStorage();
-        } else if (activeChat && activeChat.messages.length > 0 && activeChat.mode !== normalized) {
-          state.activeChatId = null;
-          closeDesktopBuildPreview();
-        }
-        state.mode = normalized;
-        updateModeUI();
-        renderSidebarChats();
-        renderActiveChat();
-        var toastLabel = normalized === 'learn' ? 'DragonAI Learn' : (normalized === 'build' ? 'DragonAI Build' : 'DragonAI');
-        showToast(toastLabel);
-      }
-
-      document.addEventListener('click', function (e) {
-        if (modeSwitcherWrap && !modeSwitcherWrap.contains(e.target)) {
-          closeModeMenu();
-        }
-      });
-
-      // =======================================================================
-      // 10. MARKDOWN, CODE & INTERACTIVE DRAGONAI LEARN / BUILD PARSING
-      // =======================================================================
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function formatInlineMarkdown(text) {
-        var escaped = escapeHtml(text);
-        escaped = escaped.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
-        escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-        escaped = escaped.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-        return escaped;
-      }
-
-      function renderMarkdownSegment(text) {
-        var lines = text.split('\n');
-        var html = [];
-        var inList = false;
-        var listType = 'ul';
-
-        function closeList() {
-          if (inList) {
-            html.push('</' + listType + '>');
-            inList = false;
-          }
-        }
-
-        for (var i = 0; i < lines.length; i++) {
-          var line = lines[i];
-          var trimmed = line.trim();
-
-          if (!trimmed) {
-            closeList();
-            continue;
-          }
-
-          var hMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
-          if (hMatch) {
-            closeList();
-            var lvl = hMatch[1].length;
-            html.push('<h' + lvl + '>' + formatInlineMarkdown(hMatch[2]) + '</h' + lvl + '>');
-            continue;
-          }
-
-          var ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
-          if (ulMatch) {
-            if (!inList || listType !== 'ul') {
-              closeList();
-              html.push('<ul>');
-              inList = true;
-              listType = 'ul';
-            }
-            html.push('<li>' + formatInlineMarkdown(ulMatch[1]) + '</li>');
-            continue;
-          }
-
-          var olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
-          if (olMatch) {
-            if (!inList || listType !== 'ol') {
-              closeList();
-              html.push('<ol>');
-              inList = true;
-              listType = 'ol';
-            }
-            html.push('<li>' + formatInlineMarkdown(olMatch[1]) + '</li>');
-            continue;
-          }
-
-          closeList();
-          html.push('<p>' + formatInlineMarkdown(trimmed) + '</p>');
-        }
-
-        closeList();
-        return html.join('');
-      }
-
-      function renderRichContent(rawText, containerEl) {
-        containerEl.innerHTML = '';
-        var text = String(rawText || '');
-        var fenceRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
-        var lastIndex = 0;
-        var match;
-
-        while ((match = fenceRegex.exec(text)) !== null) {
-          if (match.index > lastIndex) {
-            var before = text.slice(lastIndex, match.index);
-            var segDiv = document.createElement('div');
-            segDiv.innerHTML = renderMarkdownSegment(before);
-            containerEl.appendChild(segDiv);
-          }
-
-          var lang = match[1] || 'code';
-          var codeContent = match[2];
-
-          var wrap = document.createElement('div');
-          wrap.className = 'code-block-wrap';
-
-          var header = document.createElement('div');
-          header.className = 'code-block-header';
-
-          var langSpan = document.createElement('span');
-          langSpan.textContent = lang;
-
-          var copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'copy-code-btn';
-          copyBtn.textContent = t('copy');
-          (function (codeToCopy, btnRef) {
-            btnRef.addEventListener('click', function () {
-              copyTextSafe(codeToCopy);
-              btnRef.textContent = t('copied');
-              setTimeout(function () { btnRef.textContent = t('copy'); }, 1600);
-            });
-          })(codeContent, copyBtn);
-
-          header.appendChild(langSpan);
-          header.appendChild(copyBtn);
-
-          var pre = document.createElement('pre');
-          var codeEl = document.createElement('code');
-          codeEl.textContent = codeContent;
-          pre.appendChild(codeEl);
-
-          wrap.appendChild(header);
-          wrap.appendChild(pre);
-          containerEl.appendChild(wrap);
-
-          lastIndex = fenceRegex.lastIndex;
-        }
-
-        if (lastIndex < text.length) {
-          var remaining = text.slice(lastIndex);
-          var remDiv = document.createElement('div');
-          remDiv.innerHTML = renderMarkdownSegment(remaining);
-          containerEl.appendChild(remDiv);
-        }
-      }
-
-      function parseStudyPayload(rawText) {
-        var text = String(rawText || '');
-        var jsonBlockRegex = /```(?:dragonai-study|json)\s*\n([\s\S]*?)```/i;
-        var match = text.match(jsonBlockRegex);
-        if (!match) return { cleanText: text, studyData: null };
-
-        try {
-          var parsed = JSON.parse(match[1].trim());
-          if (parsed && (Array.isArray(parsed.questions) || Array.isArray(parsed.flashcards))) {
-            var cleanText = text.replace(match[0], '').trim();
-            if (Array.isArray(parsed.questions)) {
-              parsed.questions.forEach(function (q) {
-                if (q.selectedIndex === undefined) q.selectedIndex = null;
-              });
-            }
-            return { cleanText: cleanText, studyData: parsed };
-          }
-        } catch (e) {}
-        return { cleanText: text, studyData: null };
-      }
-
-      function parseBuildPayload(rawText) {
-        var text = String(rawText || '');
-        var buildBlockRegex = /```(?:dragonai-app|html)\s*\n([\s\S]*?)```/i;
-        var match = text.match(buildBlockRegex);
-        if (!match) return { cleanText: text, buildApp: null };
-
-        var code = (match[1] || '').trim();
-        if (code.indexOf('<') !== -1 && (code.indexOf('<html') !== -1 || code.indexOf('<!DOCTYPE') !== -1 || code.indexOf('<body') !== -1 || code.indexOf('<div') !== -1 || code.indexOf('<script') !== -1)) {
-          var titleMatch = code.match(/<title[^>]*>([^<]+)<\/title>/i);
-          var appTitle = (titleMatch && titleMatch[1].trim()) || 'DragonAI App';
-          var cleanText = text.replace(match[0], '').trim();
-          return {
-            cleanText: cleanText,
-            buildApp: {
-              title: appTitle,
-              html: code
-            }
-          };
-        }
-        return { cleanText: text, buildApp: null };
-      }
-
-      function renderStudyWidget(studyData, containerEl) {
-        if (!studyData) return;
-
-        if (Array.isArray(studyData.questions) && studyData.questions.length > 0) {
-          var wrap = document.createElement('div');
-          wrap.className = 'quiz-card-wrap';
-
-          var letters = ['A', 'B', 'C', 'D', 'E', 'F'];
-
-          function redrawQuiz() {
-            wrap.innerHTML = '';
-
-            var correctCount = 0;
-            studyData.questions.forEach(function (q) {
-              if (q.selectedIndex !== null && q.selectedIndex !== undefined) {
-                if (q.selectedIndex === q.correctIndex) correctCount++;
-              }
-            });
-
-            var head = document.createElement('div');
-            head.className = 'quiz-header-bar';
-            head.innerHTML =
-              '<span class="quiz-topic-tag">' + escapeHtml(studyData.title || 'DragonAI Learn Quiz') + '</span>' +
-              '<span class="quiz-score-pill">' + escapeHtml(t('quizScore')) + ': ' + correctCount + ' / ' + studyData.questions.length + '</span>';
-            wrap.appendChild(head);
-
-            studyData.questions.forEach(function (q, qIdx) {
-              var qBlock = document.createElement('div');
-              qBlock.style.marginBottom = '18px';
-
-              var qTitle = document.createElement('div');
-              qTitle.className = 'quiz-q-text';
-              qTitle.textContent = (qIdx + 1) + '. ' + (q.question || '');
-              qBlock.appendChild(qTitle);
-
-              var optsDiv = document.createElement('div');
-              optsDiv.className = 'quiz-options';
-
-              var hasAnswered = q.selectedIndex !== null && q.selectedIndex !== undefined;
-
-              (q.options || []).forEach(function (optText, optIdx) {
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'quiz-opt-btn btn-spring';
-
-                if (hasAnswered) {
-                  if (optIdx === q.correctIndex) {
-                    btn.classList.add('is-correct');
-                  } else if (optIdx === q.selectedIndex) {
-                    btn.classList.add('is-wrong');
-                  }
-                }
-
-                btn.innerHTML =
-                  '<span class="quiz-opt-letter">' + (letters[optIdx] || (optIdx + 1)) + '</span>' +
-                  '<span>' + escapeHtml(optText) + '</span>';
-
-                btn.addEventListener('click', function () {
-                  if (q.selectedIndex !== null && q.selectedIndex !== undefined) return;
-                  q.selectedIndex = optIdx;
-                  syncStateToStorage();
-                  redrawQuiz();
-                });
-
-                optsDiv.appendChild(btn);
-              });
-
-              qBlock.appendChild(optsDiv);
-
-              if (hasAnswered) {
-                var isRight = q.selectedIndex === q.correctIndex;
-                var expBox = document.createElement('div');
-                expBox.className = 'quiz-explanation ' + (isRight ? 'is-correct-box' : 'is-wrong-box');
-                var statusLabel = isRight ? t('correctLabel') : t('incorrectLabel');
-                expBox.innerHTML = '<strong>' + escapeHtml(statusLabel) + '</strong> ' + escapeHtml(q.explanation || '');
-                qBlock.appendChild(expBox);
-              }
-
-              wrap.appendChild(qBlock);
-            });
-
-            var actionsBar = document.createElement('div');
-            actionsBar.className = 'quiz-quick-actions';
-
-            var moreBtn = document.createElement('button');
-            moreBtn.type = 'button';
-            moreBtn.className = 'quiz-action-chip btn-spring hover-elevate';
-            moreBtn.textContent = '+ ' + t('moreQuestionsBtn');
-            moreBtn.addEventListener('click', function () {
-              sendMessage(state.settings.language === 'mk'
-                ? 'Направи уште 5 нови прашања со повеќе избори на истата тема со јасни објаснувања.'
-                : 'Generate 5 more multiple choice quiz questions on this same topic with clear explanations.');
-            });
-
-            var fcBtn = document.createElement('button');
-            fcBtn.type = 'button';
-            fcBtn.className = 'quiz-action-chip btn-spring hover-elevate';
-            fcBtn.textContent = t('flashcardsBtn');
-            fcBtn.addEventListener('click', function () {
-              sendMessage(state.settings.language === 'mk'
-                ? 'Направи 6 интерактивни флеш-картички (прашање и одговор) за оваа тема.'
-                : 'Create 6 interactive study flashcards (front question and back answer) for this topic.');
-            });
-
-            actionsBar.appendChild(moreBtn);
-            actionsBar.appendChild(fcBtn);
-            wrap.appendChild(actionsBar);
-          }
-
-          redrawQuiz();
-          containerEl.appendChild(wrap);
-        }
-
-        if (Array.isArray(studyData.flashcards) && studyData.flashcards.length > 0) {
-          var fcGrid = document.createElement('div');
-          fcGrid.className = 'flashcard-grid';
-
-          studyData.flashcards.forEach(function (card) {
-            var flipped = false;
-            var cardBtn = document.createElement('button');
-            cardBtn.type = 'button';
-            cardBtn.className = 'flashcard-item btn-spring hover-elevate';
-
-            function renderCardFace() {
-              cardBtn.innerHTML =
-                '<div class="flashcard-side-tag">' + escapeHtml(flipped ? t('answerSide') : t('questionSide')) + '</div>' +
-                '<div class="flashcard-body">' + escapeHtml(flipped ? (card.back || '') : (card.front || '')) + '</div>' +
-                '<div style="font-size:11px;color:var(--text-muted);">' + escapeHtml(t('flipCardHint')) + '</div>';
-            }
-
-            renderCardFace();
-            cardBtn.addEventListener('click', function () {
-              flipped = !flipped;
-              renderCardFace();
-            });
-
-            fcGrid.appendChild(cardBtn);
-          });
-
-          containerEl.appendChild(fcGrid);
-        }
-      }
-
-      // =======================================================================
-      // 11. THREAD RENDERING & SMART SCROLL-TO-BOTTOM ARROW
-      // =======================================================================
-      function isNearBottom() {
-        var threshold = 110;
-        return (messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight) <= threshold;
-      }
-
-      function updateScrollBottomButton() {
-        if (!btnScrollBottom) return;
-        if (!state.settings.showScrollArrow) {
-          btnScrollBottom.classList.remove('is-visible');
-          return;
-        }
-        var chat = getActiveChat();
-        var hasMessages = chat && chat.messages && chat.messages.length > 0;
-        var hasOverflow = messagesViewport.scrollHeight > messagesViewport.clientHeight + 60;
-        if (hasMessages && hasOverflow && !isNearBottom()) {
-          btnScrollBottom.classList.add('is-visible');
-        } else {
-          btnScrollBottom.classList.remove('is-visible');
-        }
-      }
-
-      function scrollToBottom(force) {
-        if (force || isNearBottom()) {
-          messagesViewport.scrollTop = messagesViewport.scrollHeight;
-        }
-        updateScrollBottomButton();
-      }
-
-      function scrollToBottomSmooth() {
-        messagesViewport.scrollTo({
-          top: messagesViewport.scrollHeight,
-          behavior: 'smooth'
-        });
-        setTimeout(updateScrollBottomButton, 350);
-      }
-
-      function renderActiveChat(options) {
-        var preserveScroll = options && options.preserveScroll;
-        var chat = getActiveChat();
-        updateModeUI();
-        if (!chat || chat.messages.length === 0) {
-          emptyStateEl.classList.remove('hidden');
-          messagesListEl.classList.add('hidden');
-          messagesListEl.innerHTML = '';
-          updateScrollBottomButton();
-          return;
-        }
-
-        emptyStateEl.classList.add('hidden');
-        messagesListEl.classList.remove('hidden');
-        messagesListEl.innerHTML = '';
-
-        for (var i = 0; i < chat.messages.length; i++) {
-          var msg = chat.messages[i];
-          var isLast = i === chat.messages.length - 1;
-          messagesListEl.appendChild(buildMessageNode(msg, isLast));
-        }
-
-        if (!preserveScroll) {
-          scrollToBottom(true);
-        } else {
-          updateScrollBottomButton();
-        }
-      }
-
-      function buildMessageNode(msg, isLast) {
-        var row = document.createElement('div');
-        row.className = 'msg-row ' + (msg.role === 'user' ? 'is-user' : 'is-model');
-        row.setAttribute('data-msg-id', msg.id);
-
-        if (msg.role === 'user') {
-          if (msg.attachments && msg.attachments.length > 0) {
-            var attWrap = document.createElement('div');
-            attWrap.className = 'msg-attachments';
-            msg.attachments.forEach(function (att) {
-              if (att.isImage && att.previewUrl) {
-                var img = document.createElement('img');
-                img.src = att.previewUrl;
-                img.alt = att.name;
-                img.className = 'msg-att-img';
-                attWrap.appendChild(img);
-              } else {
-                var badge = document.createElement('div');
-                badge.className = 'msg-att-file';
-                badge.textContent = att.name;
-                attWrap.appendChild(badge);
-              }
-            });
-            row.appendChild(attWrap);
-          }
-
-          if (msg.text) {
-            var bubble = document.createElement('div');
-            bubble.className = 'user-bubble';
-            bubble.textContent = msg.text;
-            row.appendChild(bubble);
-          }
-        } else {
-          var body = document.createElement('div');
-          body.className = 'model-body';
-
-          if (!msg.text && !msg.studyData && !msg.buildApp && state.isGenerating && isLast) {
-            body.innerHTML = '<div class="typing-indicator"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>';
-          } else {
-            if (msg.text) {
-              renderRichContent(msg.text, body);
-            }
-            if (msg.studyData) {
-              renderStudyWidget(msg.studyData, body);
-            }
-            if (msg.buildApp && msg.buildApp.html) {
-              renderBuildAppCard(msg.buildApp, body);
-            }
-          }
-
-          row.appendChild(body);
-
-          if ((msg.text || msg.studyData || msg.buildApp) && !(state.isGenerating && isLast)) {
-            var actions = document.createElement('div');
-            actions.className = 'model-actions';
-
-            var copyBtn = document.createElement('button');
-            copyBtn.type = 'button';
-            copyBtn.className = 'copy-msg-btn btn-spring hover-elevate';
-            copyBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><span>' + escapeHtml(t('copy')) + '</span>';
-            copyBtn.addEventListener('click', function () {
-              copyTextSafe(msg.buildApp ? msg.buildApp.html : (msg.text || ''));
-            });
-            actions.appendChild(copyBtn);
-            row.appendChild(actions);
-          }
-        }
-
-        return row;
-      }
-
-      // =======================================================================
-      // 14. FILE ATTACHMENTS
-      // =======================================================================
-      function triggerFilePicker() {
-        if (fileInputEl) fileInputEl.click();
-      }
-
-      function renderAttachments() {
-        attachmentsBarEl.innerHTML = '';
-        if (state.pendingAttachments.length === 0) {
-          attachmentsBarEl.classList.add('hidden');
-          updateSendButtonState();
-          return;
-        }
-        attachmentsBarEl.classList.remove('hidden');
-
-        state.pendingAttachments.forEach(function (att) {
-          var chip = document.createElement('div');
-          chip.className = 'att-chip';
-
-          if (att.isImage && att.previewUrl) {
-            var img = document.createElement('img');
-            img.src = att.previewUrl;
-            img.alt = att.name;
-            img.className = 'att-chip-thumb';
-            chip.appendChild(img);
-          }
-
-          var name = document.createElement('span');
-          name.className = 'att-chip-name';
-          name.textContent = att.name;
-          chip.appendChild(name);
-
-          var rem = document.createElement('button');
-          rem.type = 'button';
-          rem.className = 'att-chip-remove';
-          rem.textContent = '×';
-          rem.addEventListener('click', function () {
-            state.pendingAttachments = state.pendingAttachments.filter(function (a) { return a.id !== att.id; });
-            renderAttachments();
-          });
-          chip.appendChild(rem);
-
-          attachmentsBarEl.appendChild(chip);
-        });
-
-        updateSendButtonState();
-      }
-
-      // =======================================================================
-      // 14B. DRAGONAI BUILD SANDBOXED PREVIEW, DOWNLOAD & DRAGGABLE CLOSE (X)
-      // =======================================================================
-      function openBuildPreview(buildApp, silentDesktop) {
-        if (!buildApp || !buildApp.html) return;
-        state.activeBuildApp = buildApp;
-        if (buildPaneTitle) buildPaneTitle.textContent = buildApp.title || 'App Preview';
-
-        if (window.innerWidth >= 900) {
-          if (desktopBuildIframe) desktopBuildIframe.srcdoc = buildApp.html;
-          if (appShell) appShell.classList.add('has-build-preview');
-          setBuildViewport(state.buildViewport || 'desktop');
-        } else if (!silentDesktop) {
-          if (mobileBuildIframe) mobileBuildIframe.srcdoc = buildApp.html;
-          if (mobileBuildModal) mobileBuildModal.classList.remove('hidden');
-          if (draggableClosePreviewBtn) {
-            draggableClosePreviewBtn.style.left = '';
-            draggableClosePreviewBtn.style.top = '';
-            draggableClosePreviewBtn.style.right = '16px';
-          }
-        }
-      }
-
-      function closeDesktopBuildPreview() {
-        if (appShell) appShell.classList.remove('has-build-preview');
-      }
-
-      function closeMobileBuildPreview() {
-        if (mobileBuildModal) mobileBuildModal.classList.add('hidden');
-        if (mobileBuildIframe) mobileBuildIframe.srcdoc = 'about:blank';
-      }
-
-      function setBuildViewport(vp) {
-        state.buildViewport = vp === 'mobile' ? 'mobile' : 'desktop';
-        if (btnVpDesktop) btnVpDesktop.classList.toggle('is-active', state.buildViewport === 'desktop');
-        if (btnVpMobile) btnVpMobile.classList.toggle('is-active', state.buildViewport === 'mobile');
-        if (buildFrameShell) buildFrameShell.classList.toggle('is-mobile-sim', state.buildViewport === 'mobile');
-      }
-
-      function copyActiveBuildCode() {
-        if (!state.activeBuildApp || !state.activeBuildApp.html) return;
-        copyTextSafe(state.activeBuildApp.html);
-      }
-
-      function downloadBuildHtml(buildApp) {
-        if (!buildApp || !buildApp.html) return;
-        try {
-          var blob = new Blob([buildApp.html], { type: 'text/html;charset=utf-8' });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          var slug = (buildApp.title || 'dragonai-app').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dragonai-app';
-          a.href = url;
-          a.download = slug + '.html';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-          showToast(state.settings.language === 'mk' ? 'Апликацијата е преземена!' : 'App downloaded!');
-        } catch (e) {
-          showToast('Download failed');
-        }
-      }
-
-      function downloadActiveBuildApp() {
-        downloadBuildHtml(state.activeBuildApp);
-      }
-
-      function renderBuildAppCard(buildApp, containerEl) {
-        var card = document.createElement('div');
-        card.className = 'build-app-card';
-
-        var header = document.createElement('div');
-        header.className = 'build-app-card-header';
-
-        var titleWrap = document.createElement('div');
-        titleWrap.className = 'build-app-title';
-        titleWrap.innerHTML = '<span class="build-badge">' + escapeHtml(t('buildBadge')) + '</span><span>' + escapeHtml(buildApp.title || 'DragonAI App') + '</span>';
-
-        var actions = document.createElement('div');
-        actions.className = 'build-app-actions';
-
-        var previewBtn = document.createElement('button');
-        previewBtn.type = 'button';
-        previewBtn.className = 'build-action-btn is-primary btn-spring';
-        previewBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>' + escapeHtml(t('openPreviewBtn')) + '</span>';
-        previewBtn.addEventListener('click', function () {
-          openBuildPreview(buildApp, false);
-        });
-
-        var copyBtn = document.createElement('button');
-        copyBtn.type = 'button';
-        copyBtn.className = 'build-action-btn btn-spring hover-elevate';
-        copyBtn.textContent = t('copyCodeBtn');
-        copyBtn.addEventListener('click', function () {
-          copyTextSafe(buildApp.html);
-        });
-
-        var dlBtn = document.createElement('button');
-        dlBtn.type = 'button';
-        dlBtn.className = 'build-action-btn btn-spring hover-elevate';
-        dlBtn.textContent = t('downloadAppBtn') + ' (.html)';
-        dlBtn.addEventListener('click', function () {
-          downloadBuildHtml(buildApp);
-        });
-
-        actions.appendChild(previewBtn);
-        actions.appendChild(copyBtn);
-        actions.appendChild(dlBtn);
-
-        header.appendChild(titleWrap);
-        header.appendChild(actions);
-        card.appendChild(header);
-        containerEl.appendChild(card);
-      }
-
-      // Draggable Close (X) Button for Full-Screen Mobile Preview
-      (function initDraggableCloseButton() {
-        if (!draggableClosePreviewBtn) return;
-        var isDragging = false;
-        var hasMoved = false;
-        var startX = 0;
-        var startY = 0;
-        var origLeft = 0;
-        var origTop = 0;
-
-        draggableClosePreviewBtn.addEventListener('pointerdown', function (e) {
-          isDragging = true;
-          hasMoved = false;
-          startX = e.clientX;
-          startY = e.clientY;
-          var rect = draggableClosePreviewBtn.getBoundingClientRect();
-          origLeft = rect.left;
-          origTop = rect.top;
-          draggableClosePreviewBtn.setPointerCapture(e.pointerId);
-        });
-
-        draggableClosePreviewBtn.addEventListener('pointermove', function (e) {
-          if (!isDragging) return;
-          var dx = e.clientX - startX;
-          var dy = e.clientY - startY;
-          if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-            hasMoved = true;
-          }
-          if (!hasMoved) return;
-          var maxLeft = window.innerWidth - draggableClosePreviewBtn.offsetWidth - 8;
-          var maxTop = window.innerHeight - draggableClosePreviewBtn.offsetHeight - 8;
-          var nextLeft = Math.max(8, Math.min(maxLeft, origLeft + dx));
-          var nextTop = Math.max(8, Math.min(maxTop, origTop + dy));
-          draggableClosePreviewBtn.style.right = 'auto';
-          draggableClosePreviewBtn.style.left = nextLeft + 'px';
-          draggableClosePreviewBtn.style.top = nextTop + 'px';
-        });
-
-        draggableClosePreviewBtn.addEventListener('pointerup', function (e) {
-          if (!isDragging) return;
-          isDragging = false;
-          try { draggableClosePreviewBtn.releasePointerCapture(e.pointerId); } catch (err) {}
-          if (!hasMoved) {
-            closeMobileBuildPreview();
-          }
-        });
-      })();
-
-      function readFileAsBase64(file) {
-        return new Promise(function (resolve, reject) {
-          var reader = new FileReader();
-          reader.onload = function () {
-            var res = String(reader.result || '');
-            var commaIdx = res.indexOf(',');
-            resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function readFileAsText(file) {
-        return new Promise(function (resolve, reject) {
-          var reader = new FileReader();
-          reader.onload = function () { resolve(String(reader.result || '')); };
-          reader.onerror = reject;
-          reader.readAsText(file);
-        });
-      }
-
-      fileInputEl.addEventListener('change', async function (e) {
-        var files = Array.from(e.target.files || []);
-        fileInputEl.value = '';
-        for (var i = 0; i < files.length; i++) {
-          var f = files[i];
-          if (f.size > 12 * 1024 * 1024) {
-            showToast('File "' + f.name + '" exceeds 12MB limit.');
-            continue;
-          }
-          var isImage = f.type.startsWith('image/');
-          var isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
-          var att = {
-            id: createId(),
-            name: f.name,
-            mimeType: f.type || (isPdf ? 'application/pdf' : 'text/plain'),
-            isImage: isImage,
-            previewUrl: isImage ? URL.createObjectURL(f) : null,
-            base64Data: null,
-            textContent: null
-          };
-
-          try {
-            if (isImage || isPdf) {
-              att.base64Data = await readFileAsBase64(f);
-            } else {
-              att.textContent = await readFileAsText(f);
-            }
-            state.pendingAttachments.push(att);
-          } catch (err) {
-            showToast('Could not read "' + f.name + '".');
-          }
-        }
-        renderAttachments();
-      });
-
-      // =======================================================================
-      // 15. COMPOSER SIZING & KEYBOARD BEHAVIOR (ENTER = NEW LINE BY DEFAULT)
-      // =======================================================================
-      function resizeComposer() {
-        chatInputEl.style.height = 'auto';
-        var nextHeight = Math.min(chatInputEl.scrollHeight, 150);
-        chatInputEl.style.height = nextHeight + 'px';
-        if (nextHeight > 44) {
-          pillBarEl.classList.add('is-multiline');
-        } else {
-          pillBarEl.classList.remove('is-multiline');
-        }
-        updateSendButtonState();
-      }
-
-      function updateSendButtonState() {
-        if (state.isGenerating) {
-          btnSendEl.disabled = false;
-          iconSendEl.classList.add('hidden');
-          iconStopEl.classList.remove('hidden');
-          btnSendEl.title = 'Stop generating';
-        } else {
-          iconSendEl.classList.remove('hidden');
-          iconStopEl.classList.add('hidden');
-          btnSendEl.title = 'Send';
-          var hasContent = chatInputEl.value.trim().length > 0 || state.pendingAttachments.length > 0;
-          btnSendEl.disabled = !hasContent;
-        }
-      }
-
-      chatInputEl.addEventListener('input', resizeComposer);
-
-      chatInputEl.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          if (!isMobileDevice() && state.settings.enterToSend && !e.shiftKey) {
-            e.preventDefault();
-            if (!state.isGenerating) sendMessage();
-          }
-        }
-      });
-
-      sidebarSearchInput.addEventListener('input', function () {
-        state.searchQuery = sidebarSearchInput.value;
-        if (state.searchQuery.trim().length > 0) {
-          btnClearSearch.classList.remove('hidden');
-        } else {
-          btnClearSearch.classList.add('hidden');
-        }
-        renderSidebarChats();
-      });
-
-      messagesViewport.addEventListener('scroll', updateScrollBottomButton, { passive: true });
-      window.addEventListener('resize', updateScrollBottomButton, { passive: true });
-
-      function handleSendOrStop() {
-        if (state.isGenerating) {
-          stopGeneration();
-        } else {
-          sendMessage();
-        }
-      }
-
-      // =======================================================================
-      // 16. GEMINI API EXECUTION & SMOOTH STREAMING DISPLAY
-      // =======================================================================
-      function stopGeneration() {
-        if (state.abortController) {
-          state.abortController.abort();
-          state.abortController = null;
-        }
-        if (state.streamTimer) {
-          clearInterval(state.streamTimer);
-          state.streamTimer = null;
-        }
-        state.isGenerating = false;
-        updateSendButtonState();
-        syncStateToStorage();
-        renderActiveChat({ preserveScroll: true });
-      }
-
-      async function sendMessage(overridePrompt) {
-        if (state.isGenerating) return;
-
-        var text = typeof overridePrompt === 'string' ? overridePrompt.trim() : chatInputEl.value.trim();
-        var atts = state.pendingAttachments.slice();
-        if (!text && atts.length === 0) return;
-
-        var chat = getActiveChat();
-        if (!chat) {
-          chat = createChatObject(text || (atts[0] ? atts[0].name : 'New Chat'));
-        }
-
-        chat.messages.push({
-          id: createId(),
-          role: 'user',
-          text: text,
-          attachments: atts,
-          timestamp: Date.now()
-        });
-
-        var modelMsg = {
-          id: createId(),
-          role: 'model',
-          text: '',
-          studyData: null,
-          buildApp: null,
-          timestamp: Date.now()
-        };
-        chat.messages.push(modelMsg);
-        chat.updatedAt = Date.now();
-
-        if (typeof overridePrompt !== 'string') {
-          chatInputEl.value = '';
-          resizeComposer();
-        }
-        state.pendingAttachments = [];
-        renderAttachments();
-
-        state.isGenerating = true;
-        updateSendButtonState();
-        syncStateToStorage();
-        renderSidebarChats();
-        renderActiveChat();
-
-        var effectiveApiKey = (state.settings.apiKey || '').trim();
-        var isLearnChat = chat.mode === 'learn';
-        var isBuildChat = chat.mode === 'build';
-
-        if (!effectiveApiKey) {
-          modelMsg.text = state.settings.language === 'mk'
-            ? 'Потребен е Google Gemini API клуч. Отворете Поставки за да го додадете вашиот клуч.'
-            : 'A Google Gemini API key is required. Open Settings to add your Gemini API key.';
-          state.isGenerating = false;
-          updateSendButtonState();
-          syncStateToStorage();
-          renderActiveChat();
-          return;
-        }
-
-        var contents = [];
-        for (var i = 0; i < chat.messages.length - 1; i++) {
-          var m = chat.messages[i];
-          var parts = [];
-          if (m.attachments && m.attachments.length > 0) {
-            for (var a = 0; a < m.attachments.length; a++) {
-              var att = m.attachments[a];
-              if (att.base64Data) {
-                parts.push({ inlineData: { mimeType: att.mimeType, data: att.base64Data } });
-              } else if (att.textContent) {
-                parts.push({ text: '[Attached file: ' + att.name + ']\n' + att.textContent });
-              }
-            }
-          }
-          if (m.text) {
-            parts.push({ text: m.text });
-          }
-          if (parts.length > 0) {
-            contents.push({
-              role: m.role === 'user' ? 'user' : 'model',
-              parts: parts
-            });
-          }
-        }
-
-        var userNameNote = (state.settings.userName || '').trim()
-          ? 'The user prefers to be called "' + state.settings.userName.trim() + '". Address them naturally by this name when appropriate. '
-          : '';
-        var langInstruction = state.settings.language === 'mk'
-          ? 'IMPORTANT: Respond in natural, fluent Macedonian (Македонски јазик) unless the user explicitly asks for another language.'
-          : 'Respond in the same language as the user.';
-        var baseSys = 'You are DragonAI, a helpful, intelligent, and concise AI assistant. Use clear formatting and markdown code blocks when appropriate. ' + userNameNote + langInstruction;
-        if (isLearnChat) {
-          baseSys =
-            'You are DragonAI Learn, an encouraging, interactive AI tutor designed to make studying engaging and effective. ' +
-            userNameNote +
-            'When the user asks to be quizzed, wants to practice, uploads study material/notes, or asks to learn a topic, include an interactive study block at the VERY END of your response using a fenced code block labeled `dragonai-study` containing valid JSON in this exact schema:\n' +
-            '```dragonai-study\n' +
-            '{\n' +
-            '  "title": "Short Quiz Title",\n' +
-            '  "questions": [\n' +
-            '    {\n' +
-            '      "question": "Clear question text?",\n' +
-            '      "options": ["Option A", "Option B", "Option C", "Option D"],\n' +
-            '      "correctIndex": 0,\n' +
-            '      "explanation": "Helpful explanation of why the right answer is correct and why common mistakes happen."\n' +
-            '    }\n' +
-            '  ],\n' +
-            '  "flashcards": [\n' +
-            '    { "front": "Term or Question", "back": "Concise explanation or answer" }\n' +
-            '  ]\n' +
-            '}\n' +
-            '```\n' +
-            'Provide 4 to 6 multiple choice questions (with 4 options each and `correctIndex` 0-3) whenever quizzing, or 4 to 8 flashcards when flashcards are requested. Keep normal prose concise and encouraging. ' + langInstruction;
-        } else if (isBuildChat) {
-          baseSys =
-            'You are DragonAI Build, an expert full-stack web application builder. ' +
-            userNameNote +
-            'When the user asks you to build, create, or modify an app, tool, calculator, dashboard, or game, write a brief 1-2 sentence summary followed by a COMPLETE, self-contained, single-file HTML5 application (with embedded `<style>` and `<script>`) inside a fenced code block labeled `dragonai-app`:\n' +
-            '```dragonai-app\n' +
-            '<!DOCTYPE html>\n' +
-            '<html lang="en">\n' +
-            '<head>\n' +
-            '  <meta charset="UTF-8" />\n' +
-            '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n' +
-            '  <title>App Title</title>\n' +
-            '  <style>/* Clean, responsive, modern UI styles */</style>\n' +
-            '</head>\n' +
-            '<body>\n' +
-            '  <!-- Complete interactive app UI & JavaScript -->\n' +
-            '</body>\n' +
-            '</html>\n' +
-            '```\n' +
-            'CRITICAL RULES for `dragonai-app`:\n' +
-            '1. Must be 100% self-contained in ONE HTML document with zero external local files, zero placeholders, and responsive styling that looks great on both desktop and mobile screens.\n' +
-            '2. Never use `alert()` or `confirm()`.\n' +
-            '3. Make all buttons, forms, animations, and state persistence work immediately in a sandboxed iframe. ' + langInstruction;
-        }
-
-        var customPrompt = (state.settings.systemPrompt || '').trim();
-        var finalSystemPrompt = customPrompt ? (baseSys + '\n\nAdditional user instructions:\n' + customPrompt) : baseSys;
-
-        var payload = {
-          contents: contents,
-          systemInstruction: {
-            parts: [{ text: finalSystemPrompt }]
-          }
-        };
-
-        var models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-        state.abortController = new AbortController();
-        var fullReply = '';
-        var succeeded = false;
-        var lastErrorMsg = '';
-
-        for (var mIdx = 0; mIdx < models.length; mIdx++) {
-          if (!state.isGenerating) break;
-          var modelName = models[mIdx];
-          var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(effectiveApiKey);
-
-          try {
-            var res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-              signal: state.abortController.signal
-            });
-
-            var data = await res.json();
-            if (!res.ok) {
-              lastErrorMsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
-              if (res.status === 400 || res.status === 401 || res.status === 403) {
-                break;
-              }
-              continue;
-            }
-
-            var candidate = data && data.candidates && data.candidates[0];
-            if (candidate && candidate.content && Array.isArray(candidate.content.parts)) {
-              fullReply = candidate.content.parts.map(function (p) { return p.text || ''; }).join('');
-              succeeded = true;
-              break;
-            }
-          } catch (err) {
-            if (err && err.name === 'AbortError') {
-              return;
-            }
-            lastErrorMsg = err && err.message ? err.message : 'Network error';
-          }
-        }
-
-        if (!state.isGenerating) return;
-
-        if (!succeeded || !fullReply) {
-          modelMsg.text = 'Unable to get a response from Gemini (' + (lastErrorMsg || 'Unknown error') + '). Please verify your API key in Settings or try again.';
-          state.isGenerating = false;
-          updateSendButtonState();
-          syncStateToStorage();
-          renderActiveChat();
-          return;
-        }
-
-        var parsedStudy = parseStudyPayload(fullReply);
-        var parsedBuild = parseBuildPayload(parsedStudy.cleanText);
-        var finalCleanText = parsedBuild.cleanText;
-        var finalStudyData = parsedStudy.studyData;
-        var finalBuildApp = parsedBuild.buildApp;
-
-        var cursor = 0;
-        var step = Math.max(4, Math.ceil(finalCleanText.length / 75));
-        state.streamTimer = setInterval(function () {
-          cursor = Math.min(finalCleanText.length, cursor + step);
-          modelMsg.text = finalCleanText.slice(0, cursor);
-          if (cursor >= finalCleanText.length) {
-            modelMsg.studyData = finalStudyData;
-            modelMsg.buildApp = finalBuildApp;
-          }
-          renderActiveChat();
-
-          if (cursor >= finalCleanText.length) {
-            clearInterval(state.streamTimer);
-            state.streamTimer = null;
-            state.isGenerating = false;
-            updateSendButtonState();
-            syncStateToStorage();
-            renderActiveChat();
-            if (finalBuildApp && window.innerWidth >= 900) {
-              openBuildPreview(finalBuildApp, true);
-            }
-          }
-        }, 16);
-      }
-
-      // =======================================================================
-      // 17. SETTINGS MODAL & DATA BACKUP (EXPORT / IMPORT)
-      // =======================================================================
-      function syncSettingsUI() {
-        var mobile = isMobileDevice();
-        if (mobile) {
-          state.settings.enterToSend = false;
-          state.settings.autoOpenKeyboard = false;
-        }
-        if (settingRowEnterSend) {
-          settingRowEnterSend.classList.toggle('hidden', mobile);
-        }
-        if (settingRowAutoKeyboard) {
-          settingRowAutoKeyboard.classList.toggle('hidden', mobile);
-        }
-        toggleEnterSendBtn.setAttribute('aria-checked', String(!mobile && state.settings.enterToSend));
-        if (toggleScrollArrowBtn) {
-          toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
-        }
-        if (toggleAutoKeyboardBtn) {
-          toggleAutoKeyboardBtn.setAttribute('aria-checked', String(!mobile && state.settings.autoOpenKeyboard));
-        }
-        inputApiKeyEl.value = state.settings.apiKey || '';
-        if (inputUserNameEl) {
-          inputUserNameEl.value = state.settings.userName || '';
-        }
-        inputSystemPromptEl.value = state.settings.systemPrompt || '';
-        applyTheme();
-        applyLanguageUI();
-      }
-
-      function openSettings() {
-        syncSettingsUI();
-        settingsModal.classList.remove('hidden');
-      }
-
-      function closeSettings() {
-        settingsModal.classList.add('hidden');
-        syncStateToStorage();
-        applyLanguageUI();
-        renderActiveChat({ preserveScroll: true });
-      }
-
-      function toggleEnterToSend() {
-        state.settings.enterToSend = !state.settings.enterToSend;
-        toggleEnterSendBtn.setAttribute('aria-checked', String(state.settings.enterToSend));
-        saveGlobalPrefs({
-          theme: state.settings.theme,
-          language: state.settings.language,
-          enterToSend: state.settings.enterToSend,
-          showScrollArrow: state.settings.showScrollArrow,
-          autoOpenKeyboard: state.settings.autoOpenKeyboard,
-          userName: state.settings.userName,
-          apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
-        });
-        syncStateToStorage();
-      }
-
-      function toggleScrollArrow() {
-        state.settings.showScrollArrow = !state.settings.showScrollArrow;
-        if (toggleScrollArrowBtn) {
-          toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
-        }
-        saveGlobalPrefs({
-          theme: state.settings.theme,
-          language: state.settings.language,
-          enterToSend: state.settings.enterToSend,
-          showScrollArrow: state.settings.showScrollArrow,
-          autoOpenKeyboard: state.settings.autoOpenKeyboard,
-          userName: state.settings.userName,
-          apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
-        });
-        syncStateToStorage();
-        updateScrollBottomButton();
-      }
-
-      function toggleAutoKeyboard() {
-        state.settings.autoOpenKeyboard = !state.settings.autoOpenKeyboard;
-        if (toggleAutoKeyboardBtn) {
-          toggleAutoKeyboardBtn.setAttribute('aria-checked', String(state.settings.autoOpenKeyboard));
-        }
-        saveGlobalPrefs({
-          theme: state.settings.theme,
-          language: state.settings.language,
-          enterToSend: state.settings.enterToSend,
-          showScrollArrow: state.settings.showScrollArrow,
-          autoOpenKeyboard: state.settings.autoOpenKeyboard,
-          userName: state.settings.userName,
-          apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
-        });
-        syncStateToStorage();
-      }
-
-      function toggleKeyVisibility() {
-        if (inputApiKeyEl.type === 'password') {
-          inputApiKeyEl.type = 'text';
-          btnToggleKeyVis.textContent = t('hide');
-        } else {
-          inputApiKeyEl.type = 'password';
-          btnToggleKeyVis.textContent = t('show');
-        }
-      }
-
-      inputApiKeyEl.addEventListener('input', function () {
-        state.settings.apiKey = inputApiKeyEl.value.trim();
-        saveGlobalPrefs({
-          theme: state.settings.theme,
-          language: state.settings.language,
-          enterToSend: state.settings.enterToSend,
-          showScrollArrow: state.settings.showScrollArrow,
-          autoOpenKeyboard: state.settings.autoOpenKeyboard,
-          userName: state.settings.userName,
-          apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
-        });
-        syncStateToStorage();
-      });
-
-      if (inputUserNameEl) {
-        inputUserNameEl.addEventListener('input', function () {
-          state.settings.userName = inputUserNameEl.value.trim();
-          saveGlobalPrefs({
-            theme: state.settings.theme,
-            language: state.settings.language,
-            enterToSend: state.settings.enterToSend,
-            showScrollArrow: state.settings.showScrollArrow,
-            autoOpenKeyboard: state.settings.autoOpenKeyboard,
-            userName: state.settings.userName,
-            apiKey: state.settings.apiKey,
-            systemPrompt: state.settings.systemPrompt
-          });
-          syncStateToStorage();
-          updateModeUI();
-        });
-      }
-
-      inputSystemPromptEl.addEventListener('input', function () {
-        state.settings.systemPrompt = inputSystemPromptEl.value;
-        saveGlobalPrefs({
-          theme: state.settings.theme,
-          language: state.settings.language,
-          enterToSend: state.settings.enterToSend,
-          showScrollArrow: state.settings.showScrollArrow,
-          autoOpenKeyboard: state.settings.autoOpenKeyboard,
-          userName: state.settings.userName,
-          apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
-        });
-        syncStateToStorage();
-      });
-
-      function exportAccountData() {
-        try {
-          var backupPayload = {
-            app: 'DragonAI',
-            version: 5,
-            exportedAt: new Date().toISOString(),
-            settings: state.settings,
-            chats: state.chats
-          };
-          var jsonStr = JSON.stringify(backupPayload, null, 2);
-          var blob = new Blob([jsonStr], { type: 'application/json' });
-          var url = URL.createObjectURL(blob);
-          var link = document.createElement('a');
-          var dateTag = new Date().toISOString().slice(0, 10);
-          link.href = url;
-          link.download = 'dragonai-backup-' + dateTag + '.json';
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-          showToast('Backup exported!');
-        } catch (err) {
-          showToast('Could not export backup.');
-        }
-      }
-
-      function triggerImportData() {
-        if (importDataInputEl) importDataInputEl.click();
-      }
-
-      if (importDataInputEl) {
-        importDataInputEl.addEventListener('change', async function (e) {
-          var file = e.target.files && e.target.files[0];
-          importDataInputEl.value = '';
-          if (!file) return;
-          try {
-            var rawText = await readFileAsText(file);
-            var parsed = JSON.parse(rawText);
-            if (!parsed || typeof parsed !== 'object') {
-              showToast('Invalid backup file.');
-              return;
-            }
-            var importedChats = Array.isArray(parsed.chats) ? parsed.chats : [];
-            var existingIds = {};
-            state.chats.forEach(function (c) { existingIds[c.id] = true; });
-            var addedCount = 0;
-            importedChats.forEach(function (c) {
-              if (c && c.id && !existingIds[c.id]) {
-                state.chats.push(c);
-                existingIds[c.id] = true;
-                addedCount++;
-              }
-            });
-            state.chats.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-
-            if (parsed.settings && typeof parsed.settings === 'object') {
-              if (parsed.settings.apiKey) state.settings.apiKey = parsed.settings.apiKey;
-              if (parsed.settings.userName !== undefined) state.settings.userName = parsed.settings.userName;
-              if (parsed.settings.systemPrompt !== undefined) state.settings.systemPrompt = parsed.settings.systemPrompt;
-              if (parsed.settings.theme) state.settings.theme = parsed.settings.theme;
-              if (parsed.settings.language) state.settings.language = parsed.settings.language;
-              if (parsed.settings.enterToSend !== undefined) state.settings.enterToSend = Boolean(parsed.settings.enterToSend);
-              if (parsed.settings.showScrollArrow !== undefined) state.settings.showScrollArrow = Boolean(parsed.settings.showScrollArrow);
-              if (parsed.settings.autoOpenKeyboard !== undefined) state.settings.autoOpenKeyboard = Boolean(parsed.settings.autoOpenKeyboard);
-            }
-
-            saveGlobalPrefs({
-              theme: state.settings.theme,
-              language: state.settings.language,
-              enterToSend: state.settings.enterToSend,
-              showScrollArrow: state.settings.showScrollArrow,
-              autoOpenKeyboard: state.settings.autoOpenKeyboard,
-              userName: state.settings.userName,
-              apiKey: state.settings.apiKey,
-              systemPrompt: state.settings.systemPrompt
-            });
-            syncStateToStorage();
-            syncSettingsUI();
-            renderSidebarChats();
-            if (!state.activeChatId && state.chats.length > 0) {
-              state.activeChatId = state.chats[0].id;
-            }
-            renderActiveChat();
-            showToast('Imported ' + addedCount + ' chat' + (addedCount === 1 ? '' : 's') + '!');
-          } catch (err) {
-            showToast('Could not read backup file.');
-          }
-        });
-      }
-
-      var clearConfirmArmed = false;
-      var clearConfirmTimer = null;
-
-      function clearAllChats() {
-        var btn = document.getElementById('btn-clear-chats');
-        if (!clearConfirmArmed) {
-          clearConfirmArmed = true;
-          btn.textContent = 'Tap again to confirm';
-          clearConfirmTimer = setTimeout(function () {
-            clearConfirmArmed = false;
-            btn.textContent = t('clearAllBtn');
-          }, 3500);
-          return;
-        }
-        clearTimeout(clearConfirmTimer);
-        clearConfirmArmed = false;
-        btn.textContent = t('clearAllBtn');
-
-        state.chats = [];
-        state.activeChatId = null;
-        closeDesktopBuildPreview();
-        syncStateToStorage();
-        renderSidebarChats();
-        renderActiveChat();
-        showToast('All chats cleared.');
-      }
-
-      // =======================================================================
-      // 18. PWA INSTALL & OFFLINE-CAPABLE SERVICE WORKER
-      // =======================================================================
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
-        state.deferredInstallPrompt = e;
-        btnInstallPwa.classList.remove('hidden');
-      });
-
-      async function triggerPwaInstall() {
-        if (!state.deferredInstallPrompt) return;
-        state.deferredInstallPrompt.prompt();
-        await state.deferredInstallPrompt.userChoice;
-        state.deferredInstallPrompt = null;
-        btnInstallPwa.classList.add('hidden');
       }
 
       function setupOfflineSupport() {
-        function notifyOfflineLimited() {
-          if (!navigator.onLine) {
+        function notifyIfOffline() {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             showToast(t('offlineLimitedNotice'));
           }
         }
-
-        window.addEventListener('offline', notifyOfflineLimited);
-        window.addEventListener('online', function () {
-          showToast(state.settings.language === 'mk' ? 'Повторно сте онлајн.' : 'Back online.');
+        window.addEventListener('offline', function () {
+          showToast(t('offlineLimitedNotice'));
         });
+        setTimeout(notifyIfOffline, 900);
 
-        setTimeout(notifyOfflineLimited, 650);
-
-        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
           var swCode = [
             "var CACHE_NAME = 'dragonai-offline-v2';",
-            "var PRECACHE_ASSETS = ['./', './index.html', './IMG_7732.png', './IMG_7777.png', './IMG_7806.png', './IMG_7807.png', './IMG_7808.png'];",
+            "var ASSETS = ['./', 'index.html', 'IMG_7732.png', 'IMG_7777.png', 'IMG_7806.png', 'IMG_7807.png', 'IMG_7808.png'];",
             "self.addEventListener('install', function(e) {",
-            "  e.waitUntil(caches.open(CACHE_NAME).then(function(cache) {",
-            "    return Promise.all(PRECACHE_ASSETS.map(function(url) {",
-            "      return cache.add(url).catch(function() {});",
-            "    }));",
-            "  }));",
+            "  e.waitUntil(caches.open(CACHE_NAME).then(function(c) { return c.addAll(ASSETS).catch(function(){}); }));",
             "  self.skipWaiting();",
             "});",
             "self.addEventListener('activate', function(e) {",
-            "  e.waitUntil(caches.keys().then(function(keys) {",
-            "    return Promise.all(keys.filter(function(k) { return k !== CACHE_NAME; }).map(function(k) { return caches.delete(k); }));",
-            "  }).then(function() { return self.clients.claim(); }));",
+            "  e.waitUntil(self.clients.claim());",
             "});",
             "self.addEventListener('fetch', function(e) {",
             "  if (e.request.method !== 'GET') return;",
-            "  var url = e.request.url || '';",
-            "  if (url.indexOf('generativelanguage.googleapis.com') !== -1) return;",
+            "  if (e.request.url.indexOf('generativelanguage.googleapis.com') !== -1) return;",
             "  e.respondWith(",
             "    fetch(e.request).then(function(res) {",
-            "      if (res && res.status === 200) {",
-            "        var copy = res.clone();",
-            "        caches.open(CACHE_NAME).then(function(cache) { cache.put(e.request, copy); });",
-            "      }",
+            "      var copy = res.clone();",
+            "      caches.open(CACHE_NAME).then(function(c) { c.put(e.request, copy).catch(function(){}); });",
             "      return res;",
             "    }).catch(function() {",
             "      return caches.match(e.request).then(function(cached) {",
-            "        if (cached) return cached;",
-            "        if (e.request.mode === 'navigate') return caches.match('./index.html') || caches.match('./');",
-            "        return new Response('', { status: 503, statusText: 'Offline' });",
+            "        return cached || caches.match('index.html');",
             "      });",
             "    })",
             "  );",
@@ -5653,21 +3699,1804 @@
       }
 
       // =======================================================================
-      // 19. SAFARI / IPHONE VIEWPORT & KEYBOARD STABILITY
+      // 7. SIDEBAR CONTROLS & TOUCH SWIPE GESTURES
       // =======================================================================
+      function openSidebar() {
+        if (isDesktop()) {
+          appShell.classList.add('desktop-sidebar-open');
+        } else {
+          sidebar.classList.add('is-open');
+          sidebarBackdrop.classList.add('is-open');
+        }
+      }
+
+      function toggleSidebar() {
+        if (isDesktop()) {
+          appShell.classList.toggle('desktop-sidebar-open');
+        } else {
+          var isOpen = sidebar.classList.contains('is-open');
+          if (isOpen) closeSidebar();
+          else openSidebar();
+        }
+      }
+
+      function closeSidebar() {
+        if (isDesktop()) {
+          appShell.classList.remove('desktop-sidebar-open');
+        } else {
+          sidebar.classList.remove('is-open');
+          sidebarBackdrop.classList.remove('is-open');
+        }
+      }
+
+      // Mobile Swipe Right to Open / Swipe Left to Close Sidebar
+      var swipeState = {
+        active: false,
+        startX: 0,
+        startY: 0,
+        currentX: 0,
+        wasOpen: false,
+        lockedHorizontal: false
+      };
+
+      document.addEventListener('touchstart', function (e) {
+        if (isDesktop() || appShell.classList.contains('hidden')) return;
+        if (!settingsModal.classList.contains('hidden') || !mobileBuildModal.classList.contains('hidden')) return;
+        if (e.touches.length !== 1) return;
+
+        var touch = e.touches[0];
+        var isOpen = sidebar.classList.contains('is-open');
+        if (!isOpen && touch.clientX > 42) return;
+
+        swipeState.active = true;
+        swipeState.startX = touch.clientX;
+        swipeState.startY = touch.clientY;
+        swipeState.currentX = touch.clientX;
+        swipeState.wasOpen = isOpen;
+        swipeState.lockedHorizontal = false;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', function (e) {
+        if (!swipeState.active || e.touches.length !== 1) return;
+        var touch = e.touches[0];
+        var dx = touch.clientX - swipeState.startX;
+        var dy = touch.clientY - swipeState.startY;
+
+        if (!swipeState.lockedHorizontal) {
+          if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+            swipeState.active = false;
+            return;
+          }
+          if (Math.abs(dx) > 10) {
+            swipeState.lockedHorizontal = true;
+            sidebar.classList.add('is-swiping');
+            sidebarBackdrop.classList.add('is-swiping');
+          } else {
+            return;
+          }
+        }
+
+        swipeState.currentX = touch.clientX;
+        var width = sidebar.offsetWidth || 280;
+        var translatePx;
+        if (swipeState.wasOpen) {
+          translatePx = Math.max(-width, Math.min(0, dx));
+        } else {
+          translatePx = Math.max(-width, Math.min(0, -width + dx));
+        }
+
+        var progress = 1 - Math.abs(translatePx) / width;
+        sidebar.style.transform = 'translateX(' + translatePx + 'px)';
+        sidebarBackdrop.style.opacity = String(Math.max(0, Math.min(1, progress)));
+        sidebarBackdrop.style.pointerEvents = progress > 0.05 ? 'auto' : 'none';
+      }, { passive: true });
+
+      document.addEventListener('touchend', function () {
+        if (!swipeState.active) return;
+        var wasLocked = swipeState.lockedHorizontal;
+        var dx = swipeState.currentX - swipeState.startX;
+        swipeState.active = false;
+        swipeState.lockedHorizontal = false;
+
+        sidebar.classList.remove('is-swiping');
+        sidebarBackdrop.classList.remove('is-swiping');
+        sidebar.style.transform = '';
+        sidebarBackdrop.style.opacity = '';
+        sidebarBackdrop.style.pointerEvents = '';
+
+        if (!wasLocked) return;
+        if (swipeState.wasOpen) {
+          if (dx < -55) closeSidebar();
+          else openSidebar();
+        } else {
+          if (dx > 55) openSidebar();
+          else closeSidebar();
+        }
+      }, { passive: true });
+
+      // =======================================================================
+      // 8. LANGUAGE & MODE SWITCHER (STANDARD / LEARN / BUILD)
+      // =======================================================================
+      function applyLanguageUI() {
+        var newChatSpan = document.querySelector('#btn-new-chat span');
+        if (newChatSpan) newChatSpan.textContent = t('newChat');
+        if (sidebarSearchInput) sidebarSearchInput.placeholder = t('searchChats');
+        var installSpan = document.querySelector('#btn-install-pwa span');
+        if (installSpan) installSpan.textContent = t('installApp');
+        var settingsSpan = document.querySelector('#btn-sidebar-settings span');
+        if (settingsSpan) settingsSpan.textContent = t('settings');
+
+        var descStd = document.getElementById('mode-desc-standard');
+        if (descStd) descStd.textContent = t('modeStandardDesc');
+        var descLrn = document.getElementById('mode-desc-learn');
+        if (descLrn) descLrn.textContent = t('modeLearnDesc');
+        var descBld = document.getElementById('mode-desc-build');
+        if (descBld) descBld.textContent = t('modeBuildDesc');
+        var optLrnBadge = document.getElementById('mode-opt-learn-badge');
+        if (optLrnBadge) optLrnBadge.textContent = t('learnBadge');
+        var optBldBadge = document.getElementById('mode-opt-build-badge');
+        if (optBldBadge) optBldBadge.textContent = t('buildBadge');
+
+        var setModalTitle = document.getElementById('settings-modal-title');
+        if (setModalTitle) setModalTitle.textContent = t('settingsTitle');
+        var lblEnter = document.getElementById('lbl-enter-send');
+        if (lblEnter) lblEnter.textContent = t('enterSendLabel');
+        var descEnter = document.getElementById('desc-enter-send');
+        if (descEnter) descEnter.textContent = t('enterSendDesc');
+        var lblArrow = document.getElementById('lbl-scroll-arrow');
+        if (lblArrow) lblArrow.textContent = t('scrollArrowLabel');
+        var descArrow = document.getElementById('desc-scroll-arrow');
+        if (descArrow) descArrow.textContent = t('scrollArrowDesc');
+        var lblAutoKb = document.getElementById('lbl-auto-keyboard');
+        if (lblAutoKb) lblAutoKb.textContent = t('autoKeyboardLabel');
+        var descAutoKb = document.getElementById('desc-auto-keyboard');
+        if (descAutoKb) descAutoKb.textContent = t('autoKeyboardDesc');
+        var lblLang = document.getElementById('lbl-language');
+        if (lblLang) lblLang.textContent = t('languageLabel');
+        var lblApp = document.getElementById('lbl-appearance');
+        if (lblApp) lblApp.textContent = t('appearanceLabel');
+
+        var tSys = document.getElementById('seg-theme-system');
+        if (tSys) tSys.textContent = t('themeSystem');
+        var tLgt = document.getElementById('seg-theme-light');
+        if (tLgt) tLgt.textContent = t('themeLight');
+        var tDrk = document.getElementById('seg-theme-dark');
+        if (tDrk) tDrk.textContent = t('themeDark');
+
+        var lblApi = document.getElementById('lbl-api-key');
+        if (lblApi) lblApi.textContent = t('apiKeyLabel');
+        var lnkApi = document.getElementById('link-get-api-key');
+        if (lnkApi) lnkApi.textContent = t('getApiKey');
+        var descApi = document.getElementById('desc-api-key');
+        if (descApi) descApi.textContent = t('apiKeyDesc');
+        var lblUser = document.getElementById('lbl-user-name');
+        if (lblUser) lblUser.textContent = t('userNameLabel');
+        var descUser = document.getElementById('desc-user-name');
+        if (descUser) descUser.textContent = t('userNameDesc');
+        if (inputUserNameEl) inputUserNameEl.placeholder = t('userNamePlaceholder');
+        var lblCust = document.getElementById('lbl-custom-instructions');
+        if (lblCust) lblCust.textContent = t('customInstructionsLabel');
+        var descCust = document.getElementById('desc-custom-instructions');
+        if (descCust) descCust.textContent = t('customInstructionsDesc');
+        var lblBack = document.getElementById('lbl-backup-data');
+        if (lblBack) lblBack.textContent = t('backupLabel');
+        var descBack = document.getElementById('desc-backup-data');
+        if (descBack) descBack.textContent = t('backupDesc');
+        var btnExp = document.getElementById('btn-export-data');
+        if (btnExp) btnExp.textContent = t('exportBtn');
+        var btnImp = document.getElementById('btn-import-data');
+        if (btnImp) btnImp.textContent = t('importBtn');
+        var lblClr = document.getElementById('lbl-clear-chats');
+        if (lblClr) lblClr.textContent = t('clearChatsLabel');
+        var descClr = document.getElementById('clear-chats-desc');
+        if (descClr) descClr.textContent = t('clearChatsDesc');
+        var btnClr = document.getElementById('btn-clear-chats');
+        if (btnClr) btnClr.textContent = t('clearAllBtn');
+
+        var lblVpDesk = document.getElementById('lbl-vp-desktop');
+        if (lblVpDesk) lblVpDesk.textContent = t('desktopViewBtn');
+        var lblVpMob = document.getElementById('lbl-vp-mobile');
+        if (lblVpMob) lblVpMob.textContent = t('mobileViewBtn');
+
+        var renTitle = document.getElementById('rename-modal-title');
+        if (renTitle) renTitle.textContent = t('renameChatTitle');
+        var renLbl = document.getElementById('rename-input-label');
+        if (renLbl) renLbl.textContent = t('renameInputLabel');
+        if (renameChatInputEl) renameChatInputEl.placeholder = t('renamePlaceholder');
+        var renCancel = document.getElementById('btn-cancel-rename');
+        if (renCancel) renCancel.textContent = t('cancelBtn');
+        var renSave = document.getElementById('btn-save-rename');
+        if (renSave) renSave.textContent = t('saveBtn');
+
+        var langButtons = document.querySelectorAll('[data-lang-opt]');
+        for (var i = 0; i < langButtons.length; i++) {
+          var btn = langButtons[i];
+          if (btn.getAttribute('data-lang-opt') === state.settings.language) {
+            btn.classList.add('is-selected');
+          } else {
+            btn.classList.remove('is-selected');
+          }
+        }
+
+        updateModeUI();
+      }
+
+      function setLanguage(lang) {
+        state.settings.language = lang === 'mk' ? 'mk' : 'en';
+        saveGlobalPrefs({
+          theme: state.settings.theme,
+          language: state.settings.language,
+          enterToSend: state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: state.settings.autoOpenKeyboard,
+          userName: state.settings.userName,
+          apiKey: state.settings.apiKey,
+          systemPrompt: state.settings.systemPrompt
+        });
+        syncStateToStorage();
+        applyLanguageUI();
+        renderChatList();
+        renderActiveChat();
+      }
+
+      function toggleModeMenu(e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        if (!modeDropdown || !modeSwitcherWrap) return;
+        var isHidden = modeDropdown.classList.contains('hidden');
+        if (isHidden) {
+          modeDropdown.classList.remove('hidden');
+          modeSwitcherWrap.classList.add('is-open');
+          if (btnModeSwitcher) btnModeSwitcher.setAttribute('aria-expanded', 'true');
+        } else {
+          closeModeMenu();
+        }
+      }
+
+      function closeModeMenu() {
+        if (!modeDropdown || !modeSwitcherWrap) return;
+        modeDropdown.classList.add('hidden');
+        modeSwitcherWrap.classList.remove('is-open');
+        if (btnModeSwitcher) btnModeSwitcher.setAttribute('aria-expanded', 'false');
+      }
+
+      document.addEventListener('click', function (e) {
+        if (modeSwitcherWrap && !modeSwitcherWrap.contains(e.target)) {
+          closeModeMenu();
+        }
+      });
+
+      function updateModeUI() {
+        var isLearn = state.mode === 'learn';
+        var isBuild = state.mode === 'build';
+
+        if (headerLearnPill) {
+          if (isLearn) {
+            headerLearnPill.textContent = t('learnBadge');
+            headerLearnPill.className = 'mode-trigger-pill';
+            headerLearnPill.classList.remove('hidden');
+          } else if (isBuild) {
+            headerLearnPill.textContent = t('buildBadge');
+            headerLearnPill.className = 'mode-trigger-pill is-build';
+            headerLearnPill.classList.remove('hidden');
+          } else {
+            headerLearnPill.classList.add('hidden');
+          }
+        }
+
+        if (modeOptStandard) modeOptStandard.classList.toggle('is-active', state.mode === 'standard');
+        if (modeOptLearn) modeOptLearn.classList.toggle('is-active', isLearn);
+        if (modeOptBuild) modeOptBuild.classList.toggle('is-active', isBuild);
+
+        if (modeCheckStandard) modeCheckStandard.classList.toggle('hidden', state.mode !== 'standard');
+        if (modeCheckLearn) modeCheckLearn.classList.toggle('hidden', !isLearn);
+        if (modeCheckBuild) modeCheckBuild.classList.toggle('hidden', !isBuild);
+
+        if (chatInputEl) {
+          if (isLearn) chatInputEl.placeholder = t('learnPlaceholder');
+          else if (isBuild) chatInputEl.placeholder = t('buildPlaceholder');
+          else chatInputEl.placeholder = t('messagePlaceholder');
+        }
+
+        if (learnEmptyBanner) {
+          var bannerText = document.getElementById('learn-banner-text');
+          if (isLearn) {
+            learnEmptyBanner.className = 'learn-banner';
+            if (bannerText) bannerText.textContent = t('learnBanner');
+          } else if (isBuild) {
+            learnEmptyBanner.className = 'learn-banner is-build';
+            if (bannerText) bannerText.textContent = t('buildBanner');
+          } else {
+            learnEmptyBanner.classList.add('hidden');
+          }
+        }
+
+        var userName = (state.settings.userName || '').trim();
+        if (emptyTitleEl) {
+          if (isLearn) {
+            emptyTitleEl.textContent = t('learnEmptyTitle');
+          } else if (isBuild) {
+            emptyTitleEl.textContent = t('buildEmptyTitle');
+          } else if (userName) {
+            emptyTitleEl.textContent = state.settings.language === 'mk'
+              ? 'Како може DragonAI да помогне денес, ' + userName + '?'
+              : 'How can DragonAI help today, ' + userName + '?';
+          } else {
+            emptyTitleEl.textContent = t('emptyTitle');
+          }
+        }
+
+        if (emptySubtitleEl) {
+          if (isLearn) emptySubtitleEl.textContent = t('learnEmptySubtitle');
+          else if (isBuild) emptySubtitleEl.textContent = t('buildEmptySubtitle');
+          else emptySubtitleEl.textContent = t('emptySubtitle');
+        }
+
+        if (suggestionsGridEl) {
+          var sugList = isLearn
+            ? t('suggestionsLearn')
+            : (isBuild ? t('suggestionsBuild') : t('suggestionsStandard'));
+          suggestionsGridEl.innerHTML = '';
+          for (var i = 0; i < sugList.length; i++) {
+            (function (item) {
+              var card = document.createElement('button');
+              card.type = 'button';
+              card.className = 'suggestion-card btn-spring hover-elevate';
+              card.innerHTML =
+                '<div class="suggestion-card-title">' + escapeHtml(item.title) + '</div>' +
+                '<div class="suggestion-card-desc">' + escapeHtml(item.desc) + '</div>';
+              card.addEventListener('click', function () {
+                if (chatInputEl) {
+                  chatInputEl.value = item.prompt;
+                  autoResizeTextarea();
+                  updateSendButtonState();
+                  chatInputEl.focus();
+                }
+              });
+              suggestionsGridEl.appendChild(card);
+            })(sugList[i]);
+          }
+        }
+      }
+
+      function selectMode(newMode) {
+        if (newMode !== 'standard' && newMode !== 'learn' && newMode !== 'build') {
+          newMode = 'standard';
+        }
+        closeModeMenu();
+        if (state.mode === newMode) return;
+        state.mode = newMode;
+
+        var activeChat = getActiveChat();
+        if (activeChat && (!activeChat.messages || activeChat.messages.length === 0)) {
+          activeChat.mode = newMode;
+          syncStateToStorage();
+        } else if (activeChat) {
+          state.activeChatId = null;
+          closeDesktopBuildPreview();
+        }
+
+        updateModeUI();
+        renderChatList();
+        renderActiveChat();
+        triggerNewChatPillGlow();
+      }
+
+      // =======================================================================
+      // 9. CHAT CRUD, SEARCH, RENAME & DELETE
+      // =======================================================================
+      function getActiveChat() {
+        if (!state.activeChatId) return null;
+        for (var i = 0; i < state.chats.length; i++) {
+          if (state.chats[i].id === state.activeChatId) return state.chats[i];
+        }
+        return null;
+      }
+
+      function createNewChatObject(firstText) {
+        var title = (firstText || '').trim();
+        if (title.length > 42) title = title.slice(0, 42) + '...';
+        if (!title) title = t('newChat');
+        return {
+          id: createId(),
+          title: title,
+          mode: state.mode,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          messages: []
+        };
+      }
+
+      function triggerNewChatPillGlow() {
+        if (!pillBarEl) return;
+        pillBarEl.classList.remove('is-new-chat-glow');
+        void pillBarEl.offsetWidth;
+        pillBarEl.classList.add('is-new-chat-glow');
+
+        if (btnAttachEl) {
+          btnAttachEl.classList.remove('is-rotating-plus');
+          void btnAttachEl.offsetWidth;
+          btnAttachEl.classList.add('is-rotating-plus');
+        }
+      }
+
+      function startNewChat() {
+        if (state.isGenerating) stopGeneration();
+        state.activeChatId = null;
+        state.pendingAttachments = [];
+        closeDesktopBuildPreview();
+        renderAttachmentsBar();
+        renderChatList();
+        renderActiveChat();
+        if (!isDesktop()) closeSidebar();
+        if (chatInputEl) {
+          chatInputEl.value = '';
+          autoResizeTextarea();
+          if (state.settings.autoOpenKeyboard && !isMobileDevice()) {
+            chatInputEl.focus();
+          }
+        }
+        updateSendButtonState();
+        triggerNewChatPillGlow();
+      }
+
+      function selectChat(chatId) {
+        if (state.isGenerating) stopGeneration();
+        state.activeChatId = chatId;
+        var chat = getActiveChat();
+        if (chat) {
+          state.mode = chat.mode === 'learn' ? 'learn' : (chat.mode === 'build' ? 'build' : 'standard');
+          updateModeUI();
+          var latestBuild = findLatestBuildAppInChat(chat);
+          if (latestBuild && window.innerWidth >= 900) {
+            openDesktopBuildPreview(latestBuild);
+          } else {
+            closeDesktopBuildPreview();
+          }
+        }
+        renderChatList();
+        renderActiveChat();
+        if (!isDesktop()) closeSidebar();
+      }
+
+      function clearSearch() {
+        state.searchQuery = '';
+        if (sidebarSearchInput) sidebarSearchInput.value = '';
+        if (btnClearSearch) btnClearSearch.classList.add('hidden');
+        renderChatList();
+      }
+
+      if (sidebarSearchInput) {
+        sidebarSearchInput.addEventListener('input', function () {
+          state.searchQuery = sidebarSearchInput.value || '';
+          if (btnClearSearch) {
+            btnClearSearch.classList.toggle('hidden', state.searchQuery.length === 0);
+          }
+          renderChatList();
+        });
+      }
+
+      function openRenameChatModal(chatId, e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        var chat = null;
+        for (var i = 0; i < state.chats.length; i++) {
+          if (state.chats[i].id === chatId) {
+            chat = state.chats[i];
+            break;
+          }
+        }
+        if (!chat) return;
+        state.pendingRenameChatId = chatId;
+        if (renameChatInputEl) {
+          renameChatInputEl.value = chat.title || '';
+        }
+        if (renameChatModal) {
+          renameChatModal.classList.remove('hidden');
+          setTimeout(function () {
+            if (renameChatInputEl) {
+              renameChatInputEl.focus();
+              renameChatInputEl.select();
+            }
+          }, 60);
+        }
+      }
+
+      function cancelRenameChat() {
+        state.pendingRenameChatId = null;
+        if (renameChatModal) renameChatModal.classList.add('hidden');
+      }
+
+      function confirmRenameChat(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var id = state.pendingRenameChatId;
+        var newTitle = renameChatInputEl ? renameChatInputEl.value.trim() : '';
+        if (!id || !newTitle) {
+          cancelRenameChat();
+          return;
+        }
+        for (var i = 0; i < state.chats.length; i++) {
+          if (state.chats[i].id === id) {
+            state.chats[i].title = newTitle;
+            state.chats[i].updatedAt = Date.now();
+            break;
+          }
+        }
+        syncStateToStorage();
+        renderChatList();
+        cancelRenameChat();
+        showToast(t('chatRenamedToast'));
+      }
+
+      function requestDeleteChat(chatId, e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        state.pendingDeleteChatId = chatId;
+        if (deleteConfirmText) {
+          deleteConfirmText.textContent = state.settings.language === 'mk'
+            ? 'Дали сте сигурни дека сакате трајно да го избришете овој разговор?'
+            : 'Are you sure you want to permanently delete this conversation?';
+        }
+        if (deleteConfirmModal) deleteConfirmModal.classList.remove('hidden');
+      }
+
+      function cancelDeleteChat() {
+        state.pendingDeleteChatId = null;
+        if (deleteConfirmModal) deleteConfirmModal.classList.add('hidden');
+      }
+
+      function confirmDeleteChat() {
+        var targetId = state.pendingDeleteChatId;
+        if (!targetId) {
+          cancelDeleteChat();
+          return;
+        }
+        state.chats = state.chats.filter(function (c) { return c.id !== targetId; });
+        if (state.activeChatId === targetId) {
+          state.activeChatId = null;
+          closeDesktopBuildPreview();
+        }
+        syncStateToStorage();
+        renderChatList();
+        renderActiveChat();
+        cancelDeleteChat();
+      }
+
+      function renderChatList() {
+        if (!chatListEl) return;
+        chatListEl.innerHTML = '';
+
+        var q = (state.searchQuery || '').trim().toLowerCase();
+        var filtered = state.chats.filter(function (chat) {
+          if (!q) return true;
+          if ((chat.title || '').toLowerCase().indexOf(q) !== -1) return true;
+          if (Array.isArray(chat.messages)) {
+            for (var m = 0; m < chat.messages.length; m++) {
+              if ((chat.messages[m].text || '').toLowerCase().indexOf(q) !== -1) return true;
+            }
+          }
+          return false;
+        });
+
+        if (filtered.length === 0) {
+          var emptyDiv = document.createElement('div');
+          emptyDiv.className = 'chat-list-empty';
+          emptyDiv.textContent = q ? t('noMatchingChats') : t('noConversations');
+          chatListEl.appendChild(emptyDiv);
+          return;
+        }
+
+        for (var i = 0; i < filtered.length; i++) {
+          (function (chat) {
+            var row = document.createElement('div');
+            row.className = 'chat-row' + (chat.id === state.activeChatId ? ' is-active' : '');
+            row.addEventListener('click', function () {
+              selectChat(chat.id);
+            });
+
+            var content = document.createElement('div');
+            content.className = 'chat-row-content';
+
+            var header = document.createElement('div');
+            header.className = 'chat-row-header';
+
+            if (chat.mode === 'learn') {
+              var badge = document.createElement('span');
+              badge.className = 'learn-badge';
+              badge.textContent = t('learnBadge');
+              header.appendChild(badge);
+            } else if (chat.mode === 'build') {
+              var bBadge = document.createElement('span');
+              bBadge.className = 'build-badge';
+              bBadge.textContent = t('buildBadge');
+              header.appendChild(bBadge);
+            }
+
+            var titleSpan = document.createElement('span');
+            titleSpan.className = 'chat-row-title';
+            titleSpan.textContent = chat.title || t('newChat');
+            header.appendChild(titleSpan);
+            content.appendChild(header);
+
+            if (Array.isArray(chat.messages) && chat.messages.length > 0) {
+              var lastMsg = chat.messages[chat.messages.length - 1];
+              var snippetText = (lastMsg.text || '').replace(/```[\s\S]*?```/g, '[Code]').replace(/\s+/g, ' ').trim();
+              if (snippetText) {
+                var snip = document.createElement('div');
+                snip.className = 'chat-row-snippet';
+                snip.textContent = snippetText.slice(0, 60);
+                content.appendChild(snip);
+              }
+            }
+
+            var actions = document.createElement('div');
+            actions.className = 'chat-row-actions';
+
+            var renameBtn = document.createElement('button');
+            renameBtn.type = 'button';
+            renameBtn.className = 'chat-rename-btn btn-spring hover-elevate';
+            renameBtn.setAttribute('aria-label', t('renameBtnLabel'));
+            renameBtn.title = t('renameBtnLabel');
+            renameBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>';
+            renameBtn.addEventListener('click', function (ev) {
+              openRenameChatModal(chat.id, ev);
+            });
+
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'chat-del-btn btn-spring hover-danger';
+            delBtn.setAttribute('aria-label', 'Delete chat');
+            delBtn.title = 'Delete chat';
+            delBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>';
+            delBtn.addEventListener('click', function (ev) {
+              requestDeleteChat(chat.id, ev);
+            });
+
+            actions.appendChild(renameBtn);
+            actions.appendChild(delBtn);
+            row.appendChild(content);
+            row.appendChild(actions);
+            chatListEl.appendChild(row);
+          })(filtered[i]);
+        }
+      }
+
+      // =======================================================================
+      // 10. DRAGONAI BUILD: APP EXTRACTION, LIVE SANDBOX & DRAGGABLE CLOSE
+      // =======================================================================
+      function extractBuildAppFromText(text) {
+        if (!text) return null;
+        var htmlBlockMatch = text.match(/```html\s*([\s\S]*?)```/i);
+        if (!htmlBlockMatch) {
+          htmlBlockMatch = text.match(/```\s*(<!DOCTYPE html[\s\S]*?<\/html>)\s*```/i);
+        }
+        if (!htmlBlockMatch) return null;
+        var code = (htmlBlockMatch[1] || '').trim();
+        if (!code || code.length < 40) return null;
+
+        var titleMatch = code.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        var title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : 'DragonAI App';
+        if (!title) title = 'DragonAI App';
+
+        return {
+          title: title,
+          code: code
+        };
+      }
+
+      function findLatestBuildAppInChat(chat) {
+        if (!chat || !Array.isArray(chat.messages)) return null;
+        for (var i = chat.messages.length - 1; i >= 0; i--) {
+          var m = chat.messages[i];
+          if (m.role === 'model') {
+            var appData = extractBuildAppFromText(m.text);
+            if (appData) return appData;
+          }
+        }
+        return null;
+      }
+
+      function openDesktopBuildPreview(appData) {
+        if (!appData || !appData.code) return;
+        state.activeBuildApp = appData;
+        if (buildPaneTitle) buildPaneTitle.textContent = appData.title || 'App Preview';
+        if (desktopBuildIframe) desktopBuildIframe.srcdoc = appData.code;
+        setBuildViewport(state.buildViewport || 'desktop');
+        if (appShell) appShell.classList.add('has-build-preview');
+      }
+
+      function closeDesktopBuildPreview() {
+        if (appShell) appShell.classList.remove('has-build-preview');
+      }
+
+      function setBuildViewport(vp) {
+        state.buildViewport = vp === 'mobile' ? 'mobile' : 'desktop';
+        if (btnVpDesktop) btnVpDesktop.classList.toggle('is-active', state.buildViewport === 'desktop');
+        if (btnVpMobile) btnVpMobile.classList.toggle('is-active', state.buildViewport === 'mobile');
+        if (buildFrameShell) {
+          buildFrameShell.classList.toggle('is-mobile-sim', state.buildViewport === 'mobile');
+        }
+      }
+
+      function openBuildPreview(code, title) {
+        var appData = { code: code, title: title || 'DragonAI App' };
+        state.activeBuildApp = appData;
+        if (window.innerWidth >= 900) {
+          openDesktopBuildPreview(appData);
+        } else {
+          if (mobileBuildIframe) mobileBuildIframe.srcdoc = code;
+          if (draggableClosePreviewBtn) {
+            draggableClosePreviewBtn.style.left = '';
+            draggableClosePreviewBtn.style.top = '';
+            draggableClosePreviewBtn.style.right = '16px';
+          }
+          if (mobileBuildModal) mobileBuildModal.classList.remove('hidden');
+        }
+      }
+
+      function closeMobileBuildPreview() {
+        if (mobileBuildModal) mobileBuildModal.classList.add('hidden');
+        if (mobileBuildIframe) mobileBuildIframe.srcdoc = '';
+      }
+
+      function copyActiveBuildCode() {
+        if (!state.activeBuildApp || !state.activeBuildApp.code) return;
+        copyTextSafe(state.activeBuildApp.code);
+      }
+
+      function downloadBuildHtml(code, title) {
+        if (!code) return;
+        var safeName = (title || 'dragonai-app').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dragonai-app';
+        var blob = new Blob([code], { type: 'text/html;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = safeName + '.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      }
+
+      function downloadActiveBuildApp() {
+        if (!state.activeBuildApp) return;
+        downloadBuildHtml(state.activeBuildApp.code, state.activeBuildApp.title);
+      }
+
+      // Draggable Mobile Close (X) Button
+      (function initDraggableCloseBtn() {
+        if (!draggableClosePreviewBtn) return;
+        var dragData = {
+          dragging: false,
+          moved: false,
+          startX: 0,
+          startY: 0,
+          origLeft: 0,
+          origTop: 0
+        };
+
+        draggableClosePreviewBtn.addEventListener('pointerdown', function (e) {
+          dragData.dragging = true;
+          dragData.moved = false;
+          dragData.startX = e.clientX;
+          dragData.startY = e.clientY;
+          var rect = draggableClosePreviewBtn.getBoundingClientRect();
+          dragData.origLeft = rect.left;
+          dragData.origTop = rect.top;
+          draggableClosePreviewBtn.style.right = 'auto';
+          draggableClosePreviewBtn.style.left = rect.left + 'px';
+          draggableClosePreviewBtn.style.top = rect.top + 'px';
+          try { draggableClosePreviewBtn.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        draggableClosePreviewBtn.addEventListener('pointermove', function (e) {
+          if (!dragData.dragging) return;
+          var dx = e.clientX - dragData.startX;
+          var dy = e.clientY - dragData.startY;
+          if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+            dragData.moved = true;
+          }
+          var maxLeft = window.innerWidth - 52;
+          var maxTop = window.innerHeight - 52;
+          var nextLeft = Math.max(8, Math.min(maxLeft, dragData.origLeft + dx));
+          var nextTop = Math.max(8, Math.min(maxTop, dragData.origTop + dy));
+          draggableClosePreviewBtn.style.left = nextLeft + 'px';
+          draggableClosePreviewBtn.style.top = nextTop + 'px';
+        });
+
+        draggableClosePreviewBtn.addEventListener('pointerup', function (e) {
+          if (!dragData.dragging) return;
+          dragData.dragging = false;
+          try { draggableClosePreviewBtn.releasePointerCapture(e.pointerId); } catch (err) {}
+          if (!dragData.moved) {
+            closeMobileBuildPreview();
+          }
+        });
+      })();
+
+      // =======================================================================
+      // 11. MARKDOWN, QUIZ & FLASHCARD RENDERERS
+      // =======================================================================
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderFormattedMarkdown(rawText) {
+        var text = String(rawText || '');
+        text = text.replace(/```dragonai-(quiz|flashcards)\s*[\s\S]*?```/gi, '').trim();
+
+        var codeBlocks = [];
+        text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, function (_, lang, code) {
+          var idx = codeBlocks.length;
+          codeBlocks.push({ lang: lang || 'code', code: code });
+          return '@@CODEBLOCK_' + idx + '@@';
+        });
+
+        var escaped = escapeHtml(text);
+
+        escaped = escaped.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+        escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        escaped = escaped.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+
+        var lines = escaped.split('\n');
+        var htmlLines = [];
+        var inList = false;
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i];
+          var trim = line.trim();
+
+          if (/^@@CODEBLOCK_\d+@@$/.test(trim)) {
+            if (inList) { htmlLines.push('</ul>'); inList = false; }
+            htmlLines.push(trim);
+            continue;
+          }
+
+          if (/^###\s+/.test(trim)) {
+            if (inList) { htmlLines.push('</ul>'); inList = false; }
+            htmlLines.push('<h3>' + trim.replace(/^###\s+/, '') + '</h3>');
+          } else if (/^##\s+/.test(trim)) {
+            if (inList) { htmlLines.push('</ul>'); inList = false; }
+            htmlLines.push('<h2>' + trim.replace(/^##\s+/, '') + '</h2>');
+          } else if (/^#\s+/.test(trim)) {
+            if (inList) { htmlLines.push('</ul>'); inList = false; }
+            htmlLines.push('<h1>' + trim.replace(/^#\s+/, '') + '</h1>');
+          } else if (/^[-*•]\s+/.test(trim)) {
+            if (!inList) { htmlLines.push('<ul>'); inList = true; }
+            htmlLines.push('<li>' + trim.replace(/^[-*•]\s+/, '') + '</li>');
+          } else if (trim === '') {
+            if (inList) { htmlLines.push('</ul>'); inList = false; }
+          } else {
+            if (inList) { htmlLines.push('</ul>'); inList = false; }
+            htmlLines.push('<p>' + line + '</p>');
+          }
+        }
+        if (inList) htmlLines.push('</ul>');
+
+        var finalHtml = htmlLines.join('\n');
+        finalHtml = finalHtml.replace(/@@CODEBLOCK_(\d+)@@/g, function (_, idxStr) {
+          var block = codeBlocks[Number(idxStr)];
+          if (!block) return '';
+          var safeCode = escapeHtml(block.code);
+          return (
+            '<div class="code-block-wrap">' +
+              '<div class="code-block-header">' +
+                '<span>' + escapeHtml(block.lang) + '</span>' +
+                '<button type="button" class="copy-code-btn" data-copy-idx="' + idxStr + '">' + escapeHtml(t('copy')) + '</button>' +
+              '</div>' +
+              '<pre><code>' + safeCode + '</code></pre>' +
+            '</div>'
+          );
+        });
+
+        return { html: finalHtml, codeBlocks: codeBlocks };
+      }
+
+      function extractLearnBlocks(text) {
+        var result = { quiz: null, flashcards: null };
+        if (!text) return result;
+
+        var quizMatch = text.match(/```dragonai-quiz\s*([\s\S]*?)```/i);
+        if (quizMatch && quizMatch[1]) {
+          try {
+            var qJson = JSON.parse(quizMatch[1].trim());
+            if (qJson && Array.isArray(qJson.questions) && qJson.questions.length > 0) {
+              result.quiz = qJson;
+            }
+          } catch (e) {}
+        }
+
+        var fcMatch = text.match(/```dragonai-flashcards\s*([\s\S]*?)```/i);
+        if (fcMatch && fcMatch[1]) {
+          try {
+            var fJson = JSON.parse(fcMatch[1].trim());
+            if (fJson && Array.isArray(fJson.cards) && fJson.cards.length > 0) {
+              result.flashcards = fJson;
+            }
+          } catch (e) {}
+        }
+
+        return result;
+      }
+
+      function buildInteractiveQuizElement(quizData, msgObj) {
+        if (!msgObj.quizAnswers) msgObj.quizAnswers = {};
+        var wrap = document.createElement('div');
+        wrap.className = 'quiz-card-wrap anim-fade-up';
+
+        function renderQuizInner() {
+          wrap.innerHTML = '';
+          var total = quizData.questions.length;
+          var correctCount = 0;
+          var answeredCount = 0;
+
+          for (var i = 0; i < total; i++) {
+            var chosen = msgObj.quizAnswers[i];
+            if (chosen !== undefined) {
+              answeredCount++;
+              if (chosen === quizData.questions[i].correctIndex) correctCount++;
+            }
+          }
+
+          var header = document.createElement('div');
+          header.className = 'quiz-header-bar';
+          header.innerHTML =
+            '<span class="quiz-topic-tag">' + escapeHtml(quizData.topic || 'DragonAI Quiz') + '</span>' +
+            '<span class="quiz-score-pill">' + escapeHtml(t('quizScore')) + ': ' + correctCount + '/' + total + '</span>';
+          wrap.appendChild(header);
+
+          var letters = ['A', 'B', 'C', 'D', 'E'];
+          for (var qIdx = 0; qIdx < total; qIdx++) {
+            (function (idx, qItem) {
+              var qBlock = document.createElement('div');
+              if (idx > 0) qBlock.style.marginTop = '18px';
+
+              var qTitle = document.createElement('div');
+              qTitle.className = 'quiz-q-text';
+              qTitle.textContent = (idx + 1) + '. ' + (qItem.question || '');
+              qBlock.appendChild(qTitle);
+
+              var optsWrap = document.createElement('div');
+              optsWrap.className = 'quiz-options';
+              var chosenIdx = msgObj.quizAnswers[idx];
+              var isAnswered = chosenIdx !== undefined;
+
+              for (var oIdx = 0; oIdx < (qItem.options || []).length; oIdx++) {
+                (function (optIndex, optText) {
+                  var btn = document.createElement('button');
+                  btn.type = 'button';
+                  btn.className = 'quiz-opt-btn btn-spring';
+                  if (isAnswered) {
+                    if (optIndex === qItem.correctIndex) btn.classList.add('is-correct');
+                    else if (optIndex === chosenIdx) btn.classList.add('is-wrong');
+                  }
+                  btn.innerHTML =
+                    '<span class="quiz-opt-letter">' + (letters[optIndex] || (optIndex + 1)) + '</span>' +
+                    '<span>' + escapeHtml(optText) + '</span>';
+
+                  if (!isAnswered) {
+                    btn.addEventListener('click', function () {
+                      msgObj.quizAnswers[idx] = optIndex;
+                      syncStateToStorage();
+                      renderQuizInner();
+                    });
+                  }
+                  optsWrap.appendChild(btn);
+                })(oIdx, qItem.options[oIdx]);
+              }
+              qBlock.appendChild(optsWrap);
+
+              if (isAnswered && qItem.explanation) {
+                var exp = document.createElement('div');
+                var wasRight = chosenIdx === qItem.correctIndex;
+                exp.className = 'quiz-explanation ' + (wasRight ? 'is-correct-box' : 'is-wrong-box');
+                exp.innerHTML =
+                  '<strong>' + escapeHtml(wasRight ? t('correctLabel') : t('incorrectLabel')) + '</strong> ' +
+                  escapeHtml(qItem.explanation);
+                qBlock.appendChild(exp);
+              }
+
+              wrap.appendChild(qBlock);
+            })(qIdx, quizData.questions[qIdx]);
+          }
+
+          if (answeredCount > 0) {
+            var actions = document.createElement('div');
+            actions.className = 'quiz-quick-actions';
+
+            var moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.className = 'quiz-action-chip btn-spring hover-elevate';
+            moreBtn.textContent = t('moreQuestionsBtn');
+            moreBtn.addEventListener('click', function () {
+              sendMessage(state.settings.language === 'mk'
+                ? 'Дај ми уште 5 нови прашања за квиз на истата тема.'
+                : 'Give me 5 more new quiz questions on the same topic.');
+            });
+
+            var fcBtn = document.createElement('button');
+            fcBtn.type = 'button';
+            fcBtn.className = 'quiz-action-chip btn-spring hover-elevate';
+            fcBtn.textContent = t('flashcardsBtn');
+            fcBtn.addEventListener('click', function () {
+              sendMessage(state.settings.language === 'mk'
+                ? 'Направи 6 интерактивни флеш-картички за учење од оваа тема.'
+                : 'Generate 6 interactive study flashcards for this topic.');
+            });
+
+            actions.appendChild(moreBtn);
+            actions.appendChild(fcBtn);
+            wrap.appendChild(actions);
+          }
+        }
+
+        renderQuizInner();
+        return wrap;
+      }
+
+      function buildFlashcardsElement(fcData) {
+        var grid = document.createElement('div');
+        grid.className = 'flashcard-grid anim-fade-up';
+        var cards = fcData.cards || [];
+        for (var i = 0; i < cards.length; i++) {
+          (function (card) {
+            var flipped = false;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'flashcard-item btn-spring hover-elevate';
+            function renderCard() {
+              btn.innerHTML =
+                '<div class="flashcard-side-tag">' + escapeHtml(flipped ? t('answerSide') : t('questionSide')) + '</div>' +
+                '<div class="flashcard-body">' + escapeHtml(flipped ? (card.back || '') : (card.front || '')) + '</div>' +
+                '<div style="font-size:11px;color:var(--text-muted);">' + escapeHtml(t('flipCardHint')) + '</div>';
+            }
+            btn.addEventListener('click', function () {
+              flipped = !flipped;
+              renderCard();
+            });
+            renderCard();
+            grid.appendChild(btn);
+          })(cards[i]);
+        }
+        return grid;
+      }
+
+      // =======================================================================
+      // 12. MESSAGE RENDERING & SCROLL MANAGEMENT
+      // =======================================================================
+      function buildMessageNode(msg) {
+        var row = document.createElement('div');
+        row.className = 'msg-row ' + (msg.role === 'user' ? 'is-user' : 'is-model');
+        if (msg.id) row.setAttribute('data-msg-id', msg.id);
+
+        if (msg.role === 'user') {
+          if (Array.isArray(msg.attachments) && msg.attachments.length > 0) {
+            var attWrap = document.createElement('div');
+            attWrap.className = 'msg-attachments';
+            for (var a = 0; a < msg.attachments.length; a++) {
+              var att = msg.attachments[a];
+              if (att.isImage && att.previewUrl) {
+                var img = document.createElement('img');
+                img.className = 'msg-att-img';
+                img.src = att.previewUrl;
+                img.alt = att.name || 'Attachment';
+                attWrap.appendChild(img);
+              } else {
+                var fileChip = document.createElement('div');
+                fileChip.className = 'msg-att-file';
+                fileChip.textContent = '📎 ' + (att.name || 'File');
+                attWrap.appendChild(fileChip);
+              }
+            }
+            row.appendChild(attWrap);
+          }
+
+          if (msg.text) {
+            var bubble = document.createElement('div');
+            bubble.className = 'user-bubble';
+            bubble.textContent = msg.text;
+            row.appendChild(bubble);
+          }
+          return row;
+        }
+
+        // Model message
+        var body = document.createElement('div');
+        body.className = 'model-body';
+
+        if (!msg.text && msg.isStreaming) {
+          body.innerHTML =
+            '<div class="typing-indicator">' +
+              '<span class="typing-dot"></span>' +
+              '<span class="typing-dot"></span>' +
+              '<span class="typing-dot"></span>' +
+            '</div>';
+          row.appendChild(body);
+          return row;
+        }
+
+        var rendered = renderFormattedMarkdown(msg.text || '');
+        body.innerHTML = rendered.html;
+
+        var copyBtns = body.querySelectorAll('.copy-code-btn');
+        for (var c = 0; c < copyBtns.length; c++) {
+          (function (btn) {
+            btn.addEventListener('click', function () {
+              var idx = Number(btn.getAttribute('data-copy-idx'));
+              var blk = rendered.codeBlocks[idx];
+              if (blk) {
+                copyTextSafe(blk.code);
+                btn.textContent = t('copied');
+                setTimeout(function () { btn.textContent = t('copy'); }, 1600);
+              }
+            });
+          })(copyBtns[c]);
+        }
+
+        row.appendChild(body);
+
+        if (!msg.isStreaming) {
+          var learnBlocks = extractLearnBlocks(msg.text || '');
+          if (learnBlocks.quiz) {
+            row.appendChild(buildInteractiveQuizElement(learnBlocks.quiz, msg));
+          }
+          if (learnBlocks.flashcards) {
+            row.appendChild(buildFlashcardsElement(learnBlocks.flashcards));
+          }
+
+          var builtApp = extractBuildAppFromText(msg.text || '');
+          if (builtApp) {
+            var appCard = document.createElement('div');
+            appCard.className = 'build-app-card anim-fade-up';
+            appCard.innerHTML =
+              '<div class="build-app-card-header">' +
+                '<div class="build-app-title"><span class="build-badge">Build</span><span>' + escapeHtml(builtApp.title) + '</span></div>' +
+                '<div class="build-app-actions">' +
+                  '<button type="button" class="build-action-btn is-primary btn-spring js-open-preview">' + escapeHtml(t('openPreviewBtn')) + '</button>' +
+                  '<button type="button" class="build-action-btn btn-spring hover-elevate js-copy-app">' + escapeHtml(t('copyCodeBtn')) + '</button>' +
+                  '<button type="button" class="build-action-btn btn-spring hover-elevate js-dl-app">' + escapeHtml(t('downloadAppBtn')) + '</button>' +
+                '</div>' +
+              '</div>';
+
+            var btnPrev = appCard.querySelector('.js-open-preview');
+            if (btnPrev) {
+              btnPrev.addEventListener('click', function () {
+                openBuildPreview(builtApp.code, builtApp.title);
+              });
+            }
+            var btnCopyApp = appCard.querySelector('.js-copy-app');
+            if (btnCopyApp) {
+              btnCopyApp.addEventListener('click', function () {
+                copyTextSafe(builtApp.code);
+              });
+            }
+            var btnDlApp = appCard.querySelector('.js-dl-app');
+            if (btnDlApp) {
+              btnDlApp.addEventListener('click', function () {
+                downloadBuildHtml(builtApp.code, builtApp.title);
+              });
+            }
+            row.appendChild(appCard);
+          }
+
+          var actionsRow = document.createElement('div');
+          actionsRow.className = 'model-actions';
+          var copyMsgBtn = document.createElement('button');
+          copyMsgBtn.type = 'button';
+          copyMsgBtn.className = 'copy-msg-btn btn-spring hover-elevate';
+          copyMsgBtn.textContent = t('copy');
+          copyMsgBtn.addEventListener('click', function () {
+            copyTextSafe(msg.text || '');
+            copyMsgBtn.textContent = t('copied');
+            setTimeout(function () { copyMsgBtn.textContent = t('copy'); }, 1600);
+          });
+          actionsRow.appendChild(copyMsgBtn);
+          row.appendChild(actionsRow);
+        }
+
+        return row;
+      }
+
+      function renderActiveChat() {
+        var chat = getActiveChat();
+        var hasMessages = chat && Array.isArray(chat.messages) && chat.messages.length > 0;
+
+        if (!hasMessages) {
+          if (emptyStateEl) emptyStateEl.classList.remove('hidden');
+          if (messagesListEl) {
+            messagesListEl.classList.add('hidden');
+            messagesListEl.innerHTML = '';
+          }
+          updateScrollBottomButton();
+          return;
+        }
+
+        if (emptyStateEl) emptyStateEl.classList.add('hidden');
+        if (messagesListEl) {
+          messagesListEl.classList.remove('hidden');
+          messagesListEl.innerHTML = '';
+          for (var i = 0; i < chat.messages.length; i++) {
+            messagesListEl.appendChild(buildMessageNode(chat.messages[i]));
+          }
+        }
+        scrollToBottomInstant();
+        updateScrollBottomButton();
+      }
+
+      function scrollToBottomInstant() {
+        if (!messagesViewport) return;
+        messagesViewport.scrollTop = messagesViewport.scrollHeight;
+      }
+
+      function scrollToBottomSmooth() {
+        if (!messagesViewport) return;
+        messagesViewport.scrollTo({ top: messagesViewport.scrollHeight, behavior: 'smooth' });
+      }
+
+      function updateScrollBottomButton() {
+        if (!btnScrollBottom || !messagesViewport) return;
+        if (!state.settings.showScrollArrow) {
+          btnScrollBottom.classList.remove('is-visible');
+          return;
+        }
+        var chat = getActiveChat();
+        if (!chat || !chat.messages || chat.messages.length === 0) {
+          btnScrollBottom.classList.remove('is-visible');
+          return;
+        }
+        var distFromBottom = messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight;
+        btnScrollBottom.classList.toggle('is-visible', distFromBottom > 140);
+      }
+
+      if (messagesViewport) {
+        messagesViewport.addEventListener('scroll', updateScrollBottomButton, { passive: true });
+      }
+
+      // =======================================================================
+      // 13. FILE ATTACHMENTS & INPUT COMPOSER
+      // =======================================================================
+      function triggerFilePicker() {
+        if (fileInputEl) {
+          fileInputEl.value = '';
+          fileInputEl.click();
+        }
+      }
+
+      if (fileInputEl) {
+        fileInputEl.addEventListener('change', function () {
+          var files = fileInputEl.files;
+          if (!files || files.length === 0) return;
+
+          for (var i = 0; i < files.length; i++) {
+            (function (file) {
+              if (file.size > 12 * 1024 * 1024) {
+                showToast('File too large (max 12 MB): ' + file.name);
+                return;
+              }
+              var isImage = (file.type || '').indexOf('image/') === 0;
+              var reader = new FileReader();
+              reader.onload = function (ev) {
+                var dataUrl = ev.target.result || '';
+                var base64 = dataUrl.indexOf(',') !== -1 ? dataUrl.split(',')[1] : '';
+                state.pendingAttachments.push({
+                  id: createId(),
+                  name: file.name,
+                  mimeType: file.type || (isImage ? 'image/png' : 'text/plain'),
+                  isImage: isImage,
+                  base64: base64,
+                  previewUrl: isImage ? dataUrl : null
+                });
+                renderAttachmentsBar();
+                updateSendButtonState();
+              };
+              reader.readAsDataURL(file);
+            })(files[i]);
+          }
+        });
+      }
+
+      function renderAttachmentsBar() {
+        if (!attachmentsBarEl) return;
+        attachmentsBarEl.innerHTML = '';
+        if (state.pendingAttachments.length === 0) {
+          attachmentsBarEl.classList.add('hidden');
+          return;
+        }
+        attachmentsBarEl.classList.remove('hidden');
+        for (var i = 0; i < state.pendingAttachments.length; i++) {
+          (function (att) {
+            var chip = document.createElement('div');
+            chip.className = 'att-chip';
+            if (att.isImage && att.previewUrl) {
+              var img = document.createElement('img');
+              img.className = 'att-chip-thumb';
+              img.src = att.previewUrl;
+              chip.appendChild(img);
+            }
+            var name = document.createElement('span');
+            name.className = 'att-chip-name';
+            name.textContent = att.name;
+            chip.appendChild(name);
+
+            var rem = document.createElement('button');
+            rem.type = 'button';
+            rem.className = 'att-chip-remove';
+            rem.textContent = '×';
+            rem.addEventListener('click', function () {
+              state.pendingAttachments = state.pendingAttachments.filter(function (x) { return x.id !== att.id; });
+              renderAttachmentsBar();
+              updateSendButtonState();
+            });
+            chip.appendChild(rem);
+            attachmentsBarEl.appendChild(chip);
+          })(state.pendingAttachments[i]);
+        }
+      }
+
+      function autoResizeTextarea() {
+        if (!chatInputEl) return;
+        chatInputEl.style.height = 'auto';
+        var sh = chatInputEl.scrollHeight;
+        chatInputEl.style.height = Math.min(sh, 150) + 'px';
+        if (pillBarEl) {
+          pillBarEl.classList.toggle('is-multiline', sh > 44);
+        }
+      }
+
+      function updateSendButtonState() {
+        if (!btnSendEl || !iconSendEl || !iconStopEl) return;
+        if (state.isGenerating) {
+          btnSendEl.disabled = false;
+          iconSendEl.classList.add('hidden');
+          iconStopEl.classList.remove('hidden');
+          return;
+        }
+        iconSendEl.classList.remove('hidden');
+        iconStopEl.classList.add('hidden');
+        var hasText = chatInputEl && chatInputEl.value.trim().length > 0;
+        var hasAtt = state.pendingAttachments.length > 0;
+        btnSendEl.disabled = !(hasText || hasAtt);
+      }
+
+      if (chatInputEl) {
+        chatInputEl.addEventListener('input', function () {
+          autoResizeTextarea();
+          updateSendButtonState();
+        });
+
+        chatInputEl.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            if (!isMobileDevice() && state.settings.enterToSend) {
+              e.preventDefault();
+              handleSendOrStop();
+            }
+          }
+        });
+
+        chatInputEl.addEventListener('focus', function () {
+          if (isIphoneDevice()) {
+            setTimeout(syncViewportHeight, 60);
+            setTimeout(syncViewportHeight, 220);
+          }
+        });
+
+        chatInputEl.addEventListener('blur', function () {
+          if (isIphoneDevice()) {
+            setTimeout(function () {
+              document.documentElement.classList.remove('iphone-keyboard-open');
+              document.documentElement.style.setProperty('--iphone-kb-offset', '0px');
+              if (composerDockEl) composerDockEl.style.bottom = '0px';
+              syncViewportHeight();
+            }, 90);
+          }
+        });
+      }
+
+      // =======================================================================
+      // 14. GEMINI API STREAMING & MESSAGE SENDING
+      // =======================================================================
+      function buildEffectiveSystemInstruction(mode) {
+        var parts = [];
+        var userName = (state.settings.userName || '').trim();
+        if (userName) {
+          parts.push('The user prefers to be called "' + userName + '". Address them naturally by this name when appropriate.');
+        }
+        if ((state.settings.systemPrompt || '').trim()) {
+          parts.push(state.settings.systemPrompt.trim());
+        }
+        if (mode === 'learn') {
+          parts.push(
+            'You are in DragonAI Learn mode (interactive study assistant). ' +
+            'When the user asks for a quiz or uploads study notes to be quizzed on, include a valid JSON block fenced with ```dragonai-quiz and ``` using this exact schema: ' +
+            '{"topic":"Topic Name","questions":[{"question":"Question text?","options":["Option A","Option B","Option C","Option D"],"correctIndex":0,"explanation":"Why this is right"}]}. ' +
+            'When asked for flashcards, include a valid JSON block fenced with ```dragonai-flashcards and ``` using: ' +
+            '{"cards":[{"front":"Term or Question","back":"Definition or Answer"}]}.'
+          );
+        } else if (mode === 'build') {
+          parts.push(
+            'You are in DragonAI Build mode (live single-file web application builder). ' +
+            'Build complete, self-contained, responsive, modern, interactive web applications inside a single ```html ... ``` code block containing all HTML, CSS, and JavaScript. ' +
+            'Include a descriptive <title> tag, crisp visual styling, light/dark adaptability, and zero external local dependencies so it runs immediately in a sandboxed iframe.'
+          );
+        }
+        return parts.join('\n\n');
+      }
+
+      function handleSendOrStop() {
+        if (state.isGenerating) {
+          stopGeneration();
+        } else {
+          sendMessage();
+        }
+      }
+
+      function stopGeneration() {
+        if (state.abortController) {
+          try { state.abortController.abort(); } catch (e) {}
+          state.abortController = null;
+        }
+        if (state.streamTimer) {
+          clearInterval(state.streamTimer);
+          state.streamTimer = null;
+        }
+        state.isGenerating = false;
+        var chat = getActiveChat();
+        if (chat && chat.messages.length > 0) {
+          var last = chat.messages[chat.messages.length - 1];
+          if (last.role === 'model' && last.isStreaming) {
+            last.isStreaming = false;
+            if (!last.text) last.text = '_Stopped._';
+          }
+        }
+        syncStateToStorage();
+        renderActiveChat();
+        updateSendButtonState();
+      }
+
+      async function sendMessage(overridePrompt) {
+        if (state.isGenerating) return;
+        var rawText = typeof overridePrompt === 'string'
+          ? overridePrompt.trim()
+          : (chatInputEl ? chatInputEl.value.trim() : '');
+        var attachments = state.pendingAttachments.slice();
+
+        if (!rawText && attachments.length === 0) return;
+
+        var apiKey = (state.settings.apiKey || '').trim();
+        if (!apiKey) {
+          showToast('Please add your Google Gemini API key in Settings.');
+          openSettings();
+          return;
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          showToast(t('offlineLimitedNotice'));
+          return;
+        }
+
+        var chat = getActiveChat();
+        if (!chat) {
+          chat = createNewChatObject(rawText || (attachments[0] && attachments[0].name));
+          state.chats.unshift(chat);
+          state.activeChatId = chat.id;
+        }
+
+        var userMsg = {
+          id: createId(),
+          role: 'user',
+          text: rawText,
+          attachments: attachments.map(function (a) {
+            return {
+              name: a.name,
+              mimeType: a.mimeType,
+              isImage: a.isImage,
+              base64: a.base64,
+              previewUrl: a.previewUrl
+            };
+          }),
+          timestamp: Date.now()
+        };
+
+        var modelMsg = {
+          id: createId(),
+          role: 'model',
+          text: '',
+          isStreaming: true,
+          timestamp: Date.now()
+        };
+
+        chat.messages.push(userMsg);
+        chat.messages.push(modelMsg);
+        chat.updatedAt = Date.now();
+
+        if (typeof overridePrompt !== 'string' && chatInputEl) {
+          chatInputEl.value = '';
+          autoResizeTextarea();
+        }
+        state.pendingAttachments = [];
+        renderAttachmentsBar();
+
+        state.isGenerating = true;
+        updateSendButtonState();
+        syncStateToStorage();
+        renderChatList();
+        renderActiveChat();
+
+        var contents = [];
+        for (var i = 0; i < chat.messages.length - 1; i++) {
+          var m = chat.messages[i];
+          var parts = [];
+          if (m.text) parts.push({ text: m.text });
+          if (Array.isArray(m.attachments)) {
+            for (var k = 0; k < m.attachments.length; k++) {
+              var att = m.attachments[k];
+              if (att.base64) {
+                parts.push({
+                  inlineData: {
+                    mimeType: att.mimeType || 'application/octet-stream',
+                    data: att.base64
+                  }
+                });
+              }
+            }
+          }
+          if (parts.length > 0) {
+            contents.push({
+              role: m.role === 'user' ? 'user' : 'model',
+              parts: parts
+            });
+          }
+        }
+
+        var sysInstruction = buildEffectiveSystemInstruction(chat.mode || state.mode);
+        var payload = { contents: contents };
+        if (sysInstruction) {
+          payload.systemInstruction = { parts: [{ text: sysInstruction }] };
+        }
+
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        state.abortController = controller;
+
+        try {
+          var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+          var response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller ? controller.signal : undefined
+          });
+
+          var data = await response.json();
+          if (!response.ok) {
+            var errMsg = (data && data.error && data.error.message) || ('API Error (' + response.status + ')');
+            throw new Error(errMsg);
+          }
+
+          var replyText = '';
+          if (data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)) {
+            replyText = data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
+          }
+          if (!replyText) replyText = 'No response returned.';
+
+          modelMsg.text = replyText;
+          modelMsg.isStreaming = false;
+          chat.updatedAt = Date.now();
+
+          var builtApp = extractBuildAppFromText(replyText);
+          if (builtApp && window.innerWidth >= 900) {
+            openDesktopBuildPreview(builtApp);
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            modelMsg.isStreaming = false;
+          } else {
+            modelMsg.text = '⚠️ ' + ((err && err.message) || 'Failed to connect to Gemini API.');
+            modelMsg.isStreaming = false;
+          }
+        } finally {
+          state.isGenerating = false;
+          state.abortController = null;
+          syncStateToStorage();
+          renderChatList();
+          renderActiveChat();
+          updateSendButtonState();
+        }
+      }
+
+      // =======================================================================
+      // 15. SETTINGS MODAL, BACKUP EXPORT/IMPORT & CLEAR CHATS
+      // =======================================================================
+      function openSettings() {
+        var mobile = isMobileDevice();
+        if (settingRowEnterSend) settingRowEnterSend.classList.toggle('hidden', mobile);
+        if (settingRowAutoKeyboard) settingRowAutoKeyboard.classList.toggle('hidden', mobile);
+
+        if (toggleEnterSendBtn) toggleEnterSendBtn.setAttribute('aria-checked', String(Boolean(state.settings.enterToSend)));
+        if (toggleScrollArrowBtn) toggleScrollArrowBtn.setAttribute('aria-checked', String(Boolean(state.settings.showScrollArrow)));
+        if (toggleAutoKeyboardBtn) toggleAutoKeyboardBtn.setAttribute('aria-checked', String(Boolean(state.settings.autoOpenKeyboard)));
+        if (inputApiKeyEl) inputApiKeyEl.value = state.settings.apiKey || '';
+        if (inputUserNameEl) inputUserNameEl.value = state.settings.userName || '';
+        if (inputSystemPromptEl) inputSystemPromptEl.value = state.settings.systemPrompt || '';
+
+        applyLanguageUI();
+        applyTheme();
+        if (settingsModal) settingsModal.classList.remove('hidden');
+      }
+
+      function closeSettings() {
+        if (inputApiKeyEl) {
+          var newKey = inputApiKeyEl.value.trim();
+          if (newKey) {
+            state.settings.apiKey = newKey;
+          } else if (!state.settings.apiKey) {
+            showToast('Google Gemini API key is required.');
+            inputApiKeyEl.focus();
+            return;
+          }
+        }
+        if (inputUserNameEl) {
+          state.settings.userName = inputUserNameEl.value.trim();
+        }
+        if (inputSystemPromptEl) {
+          state.settings.systemPrompt = inputSystemPromptEl.value.trim();
+        }
+
+        saveGlobalPrefs({
+          theme: state.settings.theme,
+          language: state.settings.language,
+          enterToSend: isMobileDevice() ? false : state.settings.enterToSend,
+          showScrollArrow: state.settings.showScrollArrow,
+          autoOpenKeyboard: isMobileDevice() ? false : state.settings.autoOpenKeyboard,
+          userName: state.settings.userName,
+          apiKey: state.settings.apiKey,
+          systemPrompt: state.settings.systemPrompt
+        });
+        syncStateToStorage();
+        updateModeUI();
+        updateScrollBottomButton();
+        if (settingsModal) settingsModal.classList.add('hidden');
+      }
+
+      function toggleEnterToSend() {
+        state.settings.enterToSend = !state.settings.enterToSend;
+        if (toggleEnterSendBtn) toggleEnterSendBtn.setAttribute('aria-checked', String(state.settings.enterToSend));
+        syncStateToStorage();
+      }
+
+      function toggleScrollArrow() {
+        state.settings.showScrollArrow = !state.settings.showScrollArrow;
+        if (toggleScrollArrowBtn) toggleScrollArrowBtn.setAttribute('aria-checked', String(state.settings.showScrollArrow));
+        updateScrollBottomButton();
+        syncStateToStorage();
+      }
+
+      function toggleAutoKeyboard() {
+        state.settings.autoOpenKeyboard = !state.settings.autoOpenKeyboard;
+        if (toggleAutoKeyboardBtn) toggleAutoKeyboardBtn.setAttribute('aria-checked', String(state.settings.autoOpenKeyboard));
+        syncStateToStorage();
+      }
+
+      function toggleKeyVisibility() {
+        if (!inputApiKeyEl || !btnToggleKeyVis) return;
+        if (inputApiKeyEl.type === 'password') {
+          inputApiKeyEl.type = 'text';
+          btnToggleKeyVis.textContent = t('hide');
+        } else {
+          inputApiKeyEl.type = 'password';
+          btnToggleKeyVis.textContent = t('show');
+        }
+      }
+
+      function exportAccountData() {
+        var payload = {
+          app: 'DragonAI',
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          chats: state.chats
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'dragonai-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        showToast('Backup exported');
+      }
+
+      function triggerImportData() {
+        if (importDataInputEl) {
+          importDataInputEl.value = '';
+          importDataInputEl.click();
+        }
+      }
+
+      if (importDataInputEl) {
+        importDataInputEl.addEventListener('change', function () {
+          var file = importDataInputEl.files && importDataInputEl.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              var parsed = JSON.parse(ev.target.result || '{}');
+              if (Array.isArray(parsed.chats)) {
+                state.chats = parsed.chats;
+              }
+              if (parsed.settings && typeof parsed.settings === 'object') {
+                state.settings.theme = parsed.settings.theme || state.settings.theme;
+                state.settings.language = parsed.settings.language === 'mk' ? 'mk' : 'en';
+                state.settings.enterToSend = isMobileDevice() ? false : Boolean(parsed.settings.enterToSend);
+                state.settings.showScrollArrow = parsed.settings.showScrollArrow === undefined ? true : Boolean(parsed.settings.showScrollArrow);
+                state.settings.autoOpenKeyboard = isMobileDevice() ? false : Boolean(parsed.settings.autoOpenKeyboard);
+                state.settings.userName = parsed.settings.userName || state.settings.userName;
+                if (parsed.settings.apiKey) state.settings.apiKey = parsed.settings.apiKey;
+                state.settings.systemPrompt = parsed.settings.systemPrompt || '';
+              }
+              syncStateToStorage();
+              openSettings();
+              renderChatList();
+              renderActiveChat();
+              showToast('Backup imported successfully');
+            } catch (err) {
+              showToast('Invalid backup JSON file');
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      function clearAllChats() {
+        state.chats = [];
+        state.activeChatId = null;
+        closeDesktopBuildPreview();
+        syncStateToStorage();
+        renderChatList();
+        renderActiveChat();
+        showToast('All conversations cleared');
+      }
+
+      // =======================================================================
+      // 16. PWA INSTALL PROMPT
+      // =======================================================================
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        state.deferredInstallPrompt = e;
+        if (btnInstallPwa) btnInstallPwa.classList.remove('hidden');
+      });
+
+      function triggerPwaInstall() {
+        if (!state.deferredInstallPrompt) return;
+        state.deferredInstallPrompt.prompt();
+        state.deferredInstallPrompt.userChoice.then(function () {
+          state.deferredInstallPrompt = null;
+          if (btnInstallPwa) btnInstallPwa.classList.add('hidden');
+        });
+      }
+
+      // =======================================================================
+      // 17. VIEWPORT, SAFE AREA & IPHONE KEYBOARD POSITIONING
+      // =======================================================================
+      function detectFaceIdIphoneTopBar() {
+        try {
+          var isIos = /iPhone|iPod/.test(navigator.userAgent || '');
+          var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+          var hasNotchHeight = Math.max(window.screen.height, window.screen.width) >= 812;
+          if (isIos && isStandalone && hasNotchHeight) {
+            document.documentElement.classList.add('faceid-iphone-top-bar');
+          } else {
+            document.documentElement.classList.remove('faceid-iphone-top-bar');
+          }
+        } catch (e) {}
+      }
+
       function syncViewportHeight() {
         var vv = window.visualViewport;
         var h = vv ? vv.height : window.innerHeight;
-        var offsetTop = vv ? vv.offsetTop : 0;
-
         document.documentElement.style.height = h + 'px';
         document.body.style.height = h + 'px';
-        document.body.style.top = offsetTop + 'px';
-
-        var layers = document.querySelectorAll('.screen-layer, .sidebar, .main-column');
-        for (var i = 0; i < layers.length; i++) {
-          layers[i].style.height = h + 'px';
-        }
 
         // On iPhone, lift the floating message bar cleanly above the keyboard into the middle/lower-middle area
         if (isIphoneDevice() && vv) {
@@ -5687,46 +5516,26 @@
               composerDockEl.style.bottom = '0px';
             }
           }
+
+          var isSetupKeyFocused = document.activeElement === setupGeminiKeyInput;
+          var setupCardEl = document.getElementById('apikey-setup-card');
+          if ((kbHeight > 110 || isSetupKeyFocused) && setupCardEl && apiKeySetupScreen && !apiKeySetupScreen.classList.contains('hidden')) {
+            var effectiveKb = kbHeight > 110 ? kbHeight : Math.round(window.innerHeight * 0.38);
+            var visibleBottom = window.innerHeight - effectiveKb - 18;
+            var cardRect = setupCardEl.getBoundingClientRect();
+            var currentTransformMatch = (setupCardEl.style.transform || '').match(/translateY\(([-\d.]+)px\)/);
+            var currentShift = currentTransformMatch ? parseFloat(currentTransformMatch[1]) : 0;
+            var naturalBottom = cardRect.bottom - currentShift;
+            var neededLift = Math.max(0, naturalBottom - visibleBottom);
+            document.documentElement.classList.add('iphone-setup-kb-open');
+            document.documentElement.style.setProperty('--iphone-setup-kb-lift', neededLift + 'px');
+          } else {
+            document.documentElement.classList.remove('iphone-setup-kb-open');
+            document.documentElement.style.setProperty('--iphone-setup-kb-lift', '0px');
+          }
         }
 
         window.scrollTo(0, 0);
-      }
-
-      if (chatInputEl) {
-        chatInputEl.addEventListener('focus', function () {
-          if (isIphoneDevice()) {
-            setTimeout(syncViewportHeight, 60);
-            setTimeout(syncViewportHeight, 240);
-          }
-        });
-        chatInputEl.addEventListener('blur', function () {
-          if (isIphoneDevice()) {
-            setTimeout(function () {
-              document.documentElement.classList.remove('iphone-keyboard-open');
-              document.documentElement.style.setProperty('--iphone-kb-offset', '0px');
-              if (composerDockEl) composerDockEl.style.bottom = '0px';
-              syncViewportHeight();
-            }, 100);
-          }
-        });
-      }
-
-      function detectFaceIdIphoneTopBar() {
-        try {
-          var ua = navigator.userAgent || '';
-          var isIphone = /iPhone/.test(ua);
-          var isStandalone = (window.navigator.standalone === true) ||
-            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-          var screenH = Math.max(window.screen.height || 0, window.screen.width || 0);
-          var isFaceIdIphone = isIphone && screenH >= 812;
-          var hasTopBrowserBar = isFaceIdIphone && !isStandalone && (window.innerHeight >= screenH - 125);
-
-          if (hasTopBrowserBar) {
-            document.documentElement.classList.add('faceid-iphone-top-bar');
-          } else {
-            document.documentElement.classList.remove('faceid-iphone-top-bar');
-          }
-        } catch (e) {}
       }
 
       if (window.visualViewport) {
@@ -5757,7 +5566,7 @@
       }, { passive: false });
 
       // =======================================================================
-      // 20. EXPOSE PUBLIC API & BOOTSTRAP
+      // 18. EXPOSE PUBLIC API & BOOTSTRAP
       // =======================================================================
       window.DragonApp = {
         cycleTheme: cycleTheme,

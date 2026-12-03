@@ -1915,11 +1915,6 @@
       box-shadow: none;
     }
 
-    .setup-paste-btn:active {
-      transform: none !important;
-      opacity: 0.85;
-    }
-
     .btn-danger-pill {
       padding: 8px 14px;
       border-radius: 9999px;
@@ -2734,19 +2729,31 @@
           ></textarea>
         </div>
 
+        <div>
+          <label id="lbl-user-memory" for="input-user-memory" class="setting-label">Memory</label>
+          <div id="desc-user-memory" class="setting-desc">Write things you want DragonAI to remember about you across all chats.</div>
+          <textarea
+            id="input-user-memory"
+            rows="3"
+            placeholder="e.g., I'm a computer science student, I prefer JavaScript and Python, and I live in Macedonia."
+            class="form-input"
+            style="margin-top: 8px; resize: none;"
+          ></textarea>
+        </div>
+
         <div class="setting-row" style="padding-top: 14px; border-top: 1px solid var(--border-subtle); align-items: center;">
           <div>
             <div id="lbl-backup-data" class="setting-label">Backup &amp; transfer data</div>
             <div id="desc-backup-data" class="setting-desc">Export or import your chats, settings, and API key as a JSON file.</div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-            <input id="import-data-input" type="file" accept=".json,application/json" class="hidden" />
-            <button id="btn-export-data" type="button" onclick="window.DragonApp && window.DragonApp.exportAccountData()" class="btn-modal-cancel btn-spring hover-elevate" style="padding: 8px 12px; font-size: 12px;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+            <button id="btn-export-data" type="button" onclick="window.DragonApp && window.DragonApp.exportAccountData()" class="btn-modal-cancel btn-spring hover-elevate" style="padding: 8px 13px; font-size: 12px; font-weight: 600;">
               Export
             </button>
-            <button id="btn-import-data" type="button" onclick="window.DragonApp && window.DragonApp.triggerImportData()" class="btn-modal-cancel btn-spring hover-elevate" style="padding: 8px 12px; font-size: 12px;">
+            <button id="btn-import-data" type="button" onclick="window.DragonApp && window.DragonApp.triggerImportData()" class="btn-modal-cancel btn-spring hover-elevate" style="padding: 8px 13px; font-size: 12px; font-weight: 600;">
               Import
             </button>
+            <input id="import-data-input" type="file" accept=".json,application/json" class="hidden" />
           </div>
         </div>
 
@@ -2830,6 +2837,47 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- 6. CLEAR ALL CHATS CONFIRMATION MODAL (TYPE "CLEAR")                  -->
+  <!-- ===================================================================== -->
+  <div id="clear-all-modal" class="modal-overlay hidden anim-fade-in">
+    <div class="modal-card anim-scale-in" style="max-width: 390px;">
+      <div class="modal-header">
+        <h3 id="clear-all-modal-title" class="modal-title">Clear all conversations?</h3>
+        <button type="button" onclick="window.DragonApp && window.DragonApp.cancelClearAllChats()" aria-label="Close" class="icon-btn btn-spring hover-elevate">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form class="modal-body" style="gap: 16px;" onsubmit="if(window.DragonApp){window.DragonApp.confirmClearAllChats(event);}return false;">
+        <p id="clear-all-modal-desc" class="setting-desc" style="font-size: 14px; color: var(--text-secondary);">
+          This will permanently delete all saved chats on this device. Type <strong>CLEAR</strong> in all capital letters to confirm.
+        </p>
+        <div>
+          <label id="clear-all-input-label" for="clear-all-confirm-input" class="form-label">Type CLEAR to confirm</label>
+          <input
+            id="clear-all-confirm-input"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="CLEAR"
+            class="form-input"
+          />
+        </div>
+        <div class="confirm-actions">
+          <button id="btn-cancel-clear-all" type="button" onclick="window.DragonApp && window.DragonApp.cancelClearAllChats()" class="btn-modal-cancel btn-spring hover-elevate">
+            Cancel
+          </button>
+          <button id="btn-confirm-clear-all" type="submit" disabled class="btn-modal-danger btn-spring hover-primary" style="opacity: 0.36; cursor: not-allowed;">
+            Delete Everything
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- SELF-CONTAINED APPLICATION LOGIC                                      -->
   <!-- ===================================================================== -->
   <script>
@@ -2879,7 +2927,7 @@
       function loadGlobalPrefs() {
         try {
           var raw = readLS(GLOBAL_KEY);
-          if (!raw) return { theme: readLS(THEME_KEY) || 'system', language: 'en', enterToSend: false, showScrollArrow: true, autoOpenKeyboard: false, userName: '', apiKey: '', systemPrompt: '' };
+          if (!raw) return { theme: readLS(THEME_KEY) || 'system', language: 'en', enterToSend: false, showScrollArrow: true, autoOpenKeyboard: false, userName: '', apiKey: '', systemPrompt: '', memory: '' };
           var parsed = JSON.parse(raw);
           return {
             theme: parsed.theme || readLS(THEME_KEY) || 'system',
@@ -2889,10 +2937,11 @@
             autoOpenKeyboard: Boolean(parsed.autoOpenKeyboard),
             userName: parsed.userName || '',
             apiKey: parsed.apiKey || '',
-            systemPrompt: parsed.systemPrompt || ''
+            systemPrompt: parsed.systemPrompt || '',
+            memory: parsed.memory || ''
           };
         } catch (e) {
-          return { theme: 'system', language: 'en', enterToSend: false, showScrollArrow: true, autoOpenKeyboard: false, userName: '', apiKey: '', systemPrompt: '' };
+          return { theme: 'system', language: 'en', enterToSend: false, showScrollArrow: true, autoOpenKeyboard: false, userName: '', apiKey: '', systemPrompt: '', memory: '' };
         }
       }
 
@@ -2962,7 +3011,8 @@
           autoOpenKeyboard: (recoveredSettings && recoveredSettings.autoOpenKeyboard !== undefined) ? Boolean(recoveredSettings.autoOpenKeyboard) : Boolean(gPrefs.autoOpenKeyboard),
           userName: (recoveredSettings && recoveredSettings.userName) || gPrefs.userName || '',
           apiKey: recoveredApiKey || gPrefs.apiKey || '',
-          systemPrompt: (recoveredSettings && recoveredSettings.systemPrompt) || gPrefs.systemPrompt || ''
+          systemPrompt: (recoveredSettings && recoveredSettings.systemPrompt) || gPrefs.systemPrompt || '',
+          memory: (recoveredSettings && recoveredSettings.memory) || gPrefs.memory || ''
         };
 
         var store = {
@@ -3026,7 +3076,8 @@
           autoOpenKeyboard: isMobileDevice() ? false : Boolean(initSettings.autoOpenKeyboard),
           userName: initSettings.userName || globalPrefs.userName || '',
           apiKey: initSettings.apiKey || '',
-          systemPrompt: initSettings.systemPrompt || ''
+          systemPrompt: initSettings.systemPrompt || '',
+          memory: initSettings.memory || globalPrefs.memory || ''
         }
       };
 
@@ -3082,6 +3133,9 @@
           userNamePlaceholder: 'e.g., Alex (optional)',
           customInstructionsLabel: 'Custom instructions',
           customInstructionsDesc: "Optional guidance for DragonAI's tone and style.",
+          memoryLabel: 'Memory',
+          memoryDesc: 'Write things you want DragonAI to remember about you across all chats.',
+          memoryPlaceholder: "e.g., I'm a computer science student, I prefer JavaScript and Python, and I live in Macedonia.",
           backupLabel: 'Backup & transfer data',
           backupDesc: 'Export or import your chats, settings, and API key as a JSON file.',
           exportBtn: 'Export',
@@ -3089,6 +3143,10 @@
           clearChatsLabel: 'Clear conversations',
           clearChatsDesc: 'Delete all saved chats on this device',
           clearAllBtn: 'Clear All',
+          clearAllModalTitle: 'Clear all conversations?',
+          clearAllModalDesc: 'This will permanently delete all saved chats on this device. Type CLEAR in all capital letters to confirm.',
+          clearAllInputLabel: 'Type CLEAR to confirm',
+          deleteEverythingBtn: 'Delete Everything',
           offlineLimitedNotice: 'You are offline — DragonAI will have limited functionality until reconnected.',
           show: 'Show',
           hide: 'Hide',
@@ -3177,6 +3235,9 @@
           userNamePlaceholder: 'пр., Алекс (опционално)',
           customInstructionsLabel: 'Прилагодени инструкции',
           customInstructionsDesc: 'Дополнителни насоки за стилот и одговорите на DragonAI.',
+          memoryLabel: 'Меморија',
+          memoryDesc: 'Запишете работи што сакате DragonAI да ги памети за вас во сите разговори.',
+          memoryPlaceholder: 'пр., Студент сум по информатика, преферирам JavaScript и Python.',
           backupLabel: 'Резервна копија и пренос',
           backupDesc: 'Извезете или увезете ги вашите разговори, поставки и API клуч како JSON.',
           exportBtn: 'Извези',
@@ -3184,6 +3245,10 @@
           clearChatsLabel: 'Избриши ги сите разговори',
           clearChatsDesc: 'Ги брише сите зачувани разговори на овој уред',
           clearAllBtn: 'Избриши сè',
+          clearAllModalTitle: 'Да се избришат сите разговори?',
+          clearAllModalDesc: 'Ова трајно ќе ги избрише сите зачувани разговори на овој уред. Напишете CLEAR со големи букви за потврда.',
+          clearAllInputLabel: 'Напишете CLEAR за потврда',
+          deleteEverythingBtn: 'Избриши сè',
           offlineLimitedNotice: 'Офлајн сте — DragonAI ќе има ограничена функционалност додека не се поврзете повторно.',
           show: 'Прикажи',
           hide: 'Сокриј',
@@ -3300,15 +3365,16 @@
       var btnToggleKeyVis = document.getElementById('btn-toggle-key-vis');
       var inputUserNameEl = document.getElementById('input-user-name');
       var inputSystemPromptEl = document.getElementById('input-system-prompt');
+      var inputUserMemoryEl = document.getElementById('input-user-memory');
       var importDataInputEl = document.getElementById('import-data-input');
       var deleteConfirmModal = document.getElementById('delete-confirm-modal');
       var deleteConfirmText = document.getElementById('delete-confirm-text');
       var renameChatModal = document.getElementById('rename-chat-modal');
       var renameChatInputEl = document.getElementById('rename-chat-input');
+      var clearAllModal = document.getElementById('clear-all-modal');
+      var clearAllConfirmInputEl = document.getElementById('clear-all-confirm-input');
+      var btnConfirmClearAll = document.getElementById('btn-confirm-clear-all');
 
-      // =======================================================================
-      // 4. TOAST NOTIFICATIONS & CLIPBOARD
-      // =======================================================================
       function showToast(message) {
         var stack = document.getElementById('toast-stack');
         if (!stack) return;
@@ -3504,7 +3570,8 @@
           autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
+          systemPrompt: state.settings.systemPrompt,
+          memory: state.settings.memory
         });
         syncStateToStorage();
         applyTheme();
@@ -3665,7 +3732,8 @@
           autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: keyVal,
-          systemPrompt: state.settings.systemPrompt
+          systemPrompt: state.settings.systemPrompt,
+          memory: state.settings.memory
         });
         syncStateToStorage();
         updateScreenVisibility();
@@ -3689,7 +3757,8 @@
           autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: nameVal,
           apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
+          systemPrompt: state.settings.systemPrompt,
+          memory: state.settings.memory
         });
         syncStateToStorage();
         enterWorkspace();
@@ -3949,6 +4018,11 @@
         if (lblCust) lblCust.textContent = t('customInstructionsLabel');
         var descCust = document.getElementById('desc-custom-instructions');
         if (descCust) descCust.textContent = t('customInstructionsDesc');
+        var lblMem = document.getElementById('lbl-user-memory');
+        if (lblMem) lblMem.textContent = t('memoryLabel');
+        var descMem = document.getElementById('desc-user-memory');
+        if (descMem) descMem.textContent = t('memoryDesc');
+        if (inputUserMemoryEl) inputUserMemoryEl.placeholder = t('memoryPlaceholder');
         var lblBack = document.getElementById('lbl-backup-data');
         if (lblBack) lblBack.textContent = t('backupLabel');
         var descBack = document.getElementById('desc-backup-data');
@@ -3964,20 +4038,15 @@
         var btnClr = document.getElementById('btn-clear-chats');
         if (btnClr) btnClr.textContent = t('clearAllBtn');
 
-        var lblVpDesk = document.getElementById('lbl-vp-desktop');
-        if (lblVpDesk) lblVpDesk.textContent = t('desktopViewBtn');
-        var lblVpMob = document.getElementById('lbl-vp-mobile');
-        if (lblVpMob) lblVpMob.textContent = t('mobileViewBtn');
-
-        var renTitle = document.getElementById('rename-modal-title');
-        if (renTitle) renTitle.textContent = t('renameChatTitle');
-        var renLbl = document.getElementById('rename-input-label');
-        if (renLbl) renLbl.textContent = t('renameInputLabel');
-        if (renameChatInputEl) renameChatInputEl.placeholder = t('renamePlaceholder');
-        var renCancel = document.getElementById('btn-cancel-rename');
-        if (renCancel) renCancel.textContent = t('cancelBtn');
-        var renSave = document.getElementById('btn-save-rename');
-        if (renSave) renSave.textContent = t('saveBtn');
+        var clrTitle = document.getElementById('clear-all-modal-title');
+        if (clrTitle) clrTitle.textContent = t('clearAllModalTitle');
+        var clrDesc = document.getElementById('clear-all-modal-desc');
+        if (clrDesc) clrDesc.textContent = t('clearAllModalDesc');
+        var clrLbl = document.getElementById('clear-all-input-label');
+        if (clrLbl) clrLbl.textContent = t('clearAllInputLabel');
+        var clrCancel = document.getElementById('btn-cancel-clear-all');
+        if (clrCancel) clrCancel.textContent = t('cancelBtn');
+        if (btnConfirmClearAll) btnConfirmClearAll.textContent = t('deleteEverythingBtn');
 
         var langButtons = document.querySelectorAll('[data-lang-opt]');
         for (var i = 0; i < langButtons.length; i++) {
@@ -4002,7 +4071,8 @@
           autoOpenKeyboard: state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
+          systemPrompt: state.settings.systemPrompt,
+          memory: state.settings.memory
         });
         syncStateToStorage();
         applyLanguageUI();
@@ -5169,12 +5239,47 @@
       // =======================================================================
       function buildEffectiveSystemInstruction(mode) {
         var parts = [];
+
+        parts.push(
+          'You are DragonAI, a minimalist AI assistant app powered by Google Gemini, created by Dragon (also known as Dragon LLC).\n\n' +
+          '=== DRAGON (DRAGON LLC) ENTIRE HISTORY & PRODUCT ECOSYSTEM ===\n' +
+          'If the user asks about Dragon, Dragon LLC, its leadership, its history, or its apps/websites, share accurate, engaging details based on the following official history:\n' +
+          '- **Founder & CEO:** Matej Milanov (Матеј Миланов in Macedonian) is the founder and CEO of Dragon LLC.\n' +
+          '- **Dragon (also known as Dragon LLC):** A Macedonian software brand, founded on December 20, 2025. Official website: https://milanovv7.github.io/dragon/\n' +
+          '- **DragonWeb:** It all began with a browser called DragonWeb, available for Windows, macOS, Linux, and ChromeOS. Unfortunately, the browser temporarily stopped receiving updates as the brand is focusing on other apps as well as a successor for DragonWeb.\n' +
+          '- **DragonChat:** An app that came out in January 2026, which almost immediately got discontinued because of ridiculous bugs and because it simply couldn’t compete with other chatting apps.\n' +
+          '- **Dragon Cookbook:** A cooking app released in October 2026 as a digital cookbook for storing recipes. It features a user-friendly design and helpful tools like a spinning wheel for when you can’t decide what you want to cook.\n' +
+          '- **Dragon Search:** A search website by Dragon that uses Google’s search results, released in October 2026 with its main focus on beauty. Website: https://milanovv7.github.io/Dragon-engine/\n' +
+          '- **DragonAI:** Originally came out in May 2026 as Dragon’s attempt at making their own AI, which failed miserably because of how unstable and filled with bugs the whole experience was—until November 27, 2026, when DragonAI was rebuilt from scratch, and this time it actually worked, becoming the DragonAI we have today.\n\n' +
+          '=== HOW TO USE DRAGONAI (APP GUIDE) ===\n' +
+          'If the user asks how to use DragonAI or how to do something inside DragonAI, give clear, accurate instructions based on DragonAI\'s built-in features:\n' +
+          '- **Modes (top-left "DragonAI" switcher):**\n' +
+          '  1. *DragonAI* (Standard): Everyday AI chat, coding, and file/image analysis.\n' +
+          '  2. *DragonAI Learn*: Interactive study mode—upload notes/PDFs or type any topic to generate interactive multiple-choice quizzes with instant grading/explanations and flippable flashcards.\n' +
+          '  3. *DragonAI Build*: Live single-file web app builder—describe any app, tool, or game to build it and open a live interactive preview (with Desktop/Mobile viewport toggle on desktop, full-screen preview with a draggable X close button on mobile, Copy code, and Download HTML).\n' +
+          '- **Attaching Files & Images:** Tap the `+` button on the left side of the bottom message bar to upload images, PDFs, DOCX, code, or text files (up to 12 MB).\n' +
+          '- **Sidebar & Chat Management:** Tap the top-left menu icon or swipe right from anywhere on mobile to open the sidebar (swipe left to close). In the sidebar you can start a **New chat**, search past chats, rename a chat (pencil icon), or delete a single chat (trash icon).\n' +
+          '- **Settings (top-right gear icon):**\n' +
+          '  - *Language*: Switch between English and Macedonian (Македонски).\n' +
+          '  - *Appearance*: Switch between System, Light, and Dark themes.\n' +
+          '  - *Google Gemini API Key*: Update or view your locally stored Gemini API key.\n' +
+          '  - *How should DragonAI call you?*: Set your preferred name or nickname.\n' +
+          '  - *Custom instructions*: Set how you want DragonAI to respond (tone, style, format).\n' +
+          '  - *Memory*: Save personal facts and preferences for DragonAI to remember across all conversations.\n' +
+          '  - *Clear conversations*: Tap "Clear All" and type `CLEAR` in all capital letters to permanently delete all saved chats.\n' +
+          '  - *Desktop-only toggles*: "Press Enter to send message" and "Auto-open keyboard in new chat".\n' +
+          '- **Privacy:** Everything (API key, memory, settings, and chat history) is stored locally on the user\'s device.'
+        );
+
         var userName = (state.settings.userName || '').trim();
         if (userName) {
           parts.push('The user prefers to be called "' + userName + '". Address them naturally by this name when appropriate.');
         }
+        if ((state.settings.memory || '').trim()) {
+          parts.push('User Memory (things the user asked you to remember about them):\n' + state.settings.memory.trim());
+        }
         if ((state.settings.systemPrompt || '').trim()) {
-          parts.push(state.settings.systemPrompt.trim());
+          parts.push('Custom Instructions:\n' + state.settings.systemPrompt.trim());
         }
         if (mode === 'learn') {
           parts.push(
@@ -5389,6 +5494,7 @@
         if (inputApiKeyEl) inputApiKeyEl.value = state.settings.apiKey || '';
         if (inputUserNameEl) inputUserNameEl.value = state.settings.userName || '';
         if (inputSystemPromptEl) inputSystemPromptEl.value = state.settings.systemPrompt || '';
+        if (inputUserMemoryEl) inputUserMemoryEl.value = state.settings.memory || '';
 
         applyLanguageUI();
         applyTheme();
@@ -5412,6 +5518,9 @@
         if (inputSystemPromptEl) {
           state.settings.systemPrompt = inputSystemPromptEl.value.trim();
         }
+        if (inputUserMemoryEl) {
+          state.settings.memory = inputUserMemoryEl.value.trim();
+        }
 
         saveGlobalPrefs({
           theme: state.settings.theme,
@@ -5421,7 +5530,8 @@
           autoOpenKeyboard: isMobileDevice() ? false : state.settings.autoOpenKeyboard,
           userName: state.settings.userName,
           apiKey: state.settings.apiKey,
-          systemPrompt: state.settings.systemPrompt
+          systemPrompt: state.settings.systemPrompt,
+          memory: state.settings.memory
         });
         syncStateToStorage();
         updateModeUI();
@@ -5505,6 +5615,7 @@
                 state.settings.userName = parsed.settings.userName || state.settings.userName;
                 if (parsed.settings.apiKey) state.settings.apiKey = parsed.settings.apiKey;
                 state.settings.systemPrompt = parsed.settings.systemPrompt || '';
+                state.settings.memory = parsed.settings.memory || '';
               }
               syncStateToStorage();
               openSettings();
@@ -5519,14 +5630,48 @@
         });
       }
 
+      function updateClearAllConfirmButton() {
+        if (!btnConfirmClearAll || !clearAllConfirmInputEl) return;
+        var isExactClear = clearAllConfirmInputEl.value === 'CLEAR';
+        btnConfirmClearAll.disabled = !isExactClear;
+        btnConfirmClearAll.style.opacity = isExactClear ? '1' : '0.36';
+        btnConfirmClearAll.style.cursor = isExactClear ? 'pointer' : 'not-allowed';
+      }
+
+      if (clearAllConfirmInputEl) {
+        clearAllConfirmInputEl.addEventListener('input', updateClearAllConfirmButton);
+      }
+
       function clearAllChats() {
+        if (clearAllConfirmInputEl) clearAllConfirmInputEl.value = '';
+        updateClearAllConfirmButton();
+        if (clearAllModal) {
+          clearAllModal.classList.remove('hidden');
+          setTimeout(function () {
+            if (clearAllConfirmInputEl) clearAllConfirmInputEl.focus();
+          }, 60);
+        }
+      }
+
+      function cancelClearAllChats() {
+        if (clearAllConfirmInputEl) clearAllConfirmInputEl.value = '';
+        updateClearAllConfirmButton();
+        if (clearAllModal) clearAllModal.classList.add('hidden');
+      }
+
+      function confirmClearAllChats(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!clearAllConfirmInputEl || clearAllConfirmInputEl.value !== 'CLEAR') {
+          return;
+        }
         state.chats = [];
         state.activeChatId = null;
         closeDesktopBuildPreview();
         syncStateToStorage();
         renderChatList();
         renderActiveChat();
-        showToast('All conversations cleared');
+        cancelClearAllChats();
+        showToast(state.settings.language === 'mk' ? 'Сите разговори се избришани' : 'All conversations cleared');
       }
 
       // =======================================================================
@@ -5697,6 +5842,8 @@
         exportAccountData: exportAccountData,
         triggerImportData: triggerImportData,
         clearAllChats: clearAllChats,
+        cancelClearAllChats: cancelClearAllChats,
+        confirmClearAllChats: confirmClearAllChats,
         triggerPwaInstall: triggerPwaInstall
       };
 

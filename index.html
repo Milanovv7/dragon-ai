@@ -1461,10 +1461,19 @@
       );
       border-top: none;
       pointer-events: none;
-      transition: bottom 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: bottom 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  padding-left 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  padding-right 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.iphone-safearea-active:not(.iphone-keyboard-open) .composer-dock {
+      padding-left: max(14px, var(--safe-bottom));
+      padding-right: max(14px, var(--safe-bottom));
     }
 
     html.iphone-keyboard-open .composer-dock {
+      padding-left: 14px;
+      padding-right: 14px;
       padding-bottom: 12px;
     }
 
@@ -1875,6 +1884,30 @@
       background-color: var(--bg-elevated);
     }
 
+    .setup-paste-btn {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      bottom: 6px;
+      padding: 0 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-primary-text);
+      background-color: var(--accent-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.01em;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .setup-paste-btn:active {
+      transform: none !important;
+      opacity: 0.85;
+    }
+
     .btn-danger-pill {
       padding: 8px 14px;
       border-radius: 9999px;
@@ -2254,13 +2287,13 @@
                 spellcheck="false"
                 placeholder="Paste your Gemini API key (AIzaSy...)"
                 class="form-input"
-                style="padding-right: 68px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;"
+                style="padding-right: 96px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;"
               />
               <button
                 id="btn-paste-setup-key"
                 type="button"
                 onclick="window.DragonApp && window.DragonApp.pasteSetupApiKey()"
-                class="api-vis-btn btn-spring"
+                class="setup-paste-btn"
               >Paste</button>
             </div>
           </div>
@@ -3540,21 +3573,29 @@
 
       async function pasteSetupApiKey() {
         if (!setupGeminiKeyInput) return;
+        var pastedText = '';
         try {
           if (navigator.clipboard && navigator.clipboard.readText) {
-            var clipText = await navigator.clipboard.readText();
-            if (clipText && clipText.trim()) {
-              setupGeminiKeyInput.value = clipText.trim();
-              setupGeminiKeyInput.focus();
-              showToast(state.settings.language === 'mk' ? 'API клучот е залепен!' : 'API key pasted!');
-              return;
-            }
+            pastedText = await navigator.clipboard.readText();
           }
+        } catch (err) {}
+
+        if (!pastedText) {
+          try {
+            setupGeminiKeyInput.focus();
+            setupGeminiKeyInput.select();
+            document.execCommand('paste');
+            pastedText = setupGeminiKeyInput.value || '';
+          } catch (err2) {}
+        }
+
+        if (pastedText && pastedText.trim()) {
+          setupGeminiKeyInput.value = pastedText.trim();
+          setupGeminiKeyInput.dispatchEvent(new Event('input', { bubbles: true }));
           setupGeminiKeyInput.focus();
-          showToast(state.settings.language === 'mk' ? 'Допрете и изберете Залепи (Paste)' : 'Tap and select Paste in the box');
-        } catch (err) {
+          showToast(state.settings.language === 'mk' ? 'API клучот е залепен!' : 'API key pasted!');
+        } else {
           setupGeminiKeyInput.focus();
-          showToast(state.settings.language === 'mk' ? 'Допрете и изберете Залепи (Paste)' : 'Tap and select Paste in the box');
         }
       }
 
@@ -5495,6 +5536,17 @@
             document.documentElement.classList.add('faceid-iphone-top-bar');
           } else {
             document.documentElement.classList.remove('faceid-iphone-top-bar');
+          }
+
+          var safeBottomPx = 0;
+          if (composerDockEl) {
+            var pb = parseFloat(window.getComputedStyle(composerDockEl).paddingBottom) || 0;
+            if (pb > 14) safeBottomPx = pb;
+          }
+          if (isIos && (hasNotchHeight || safeBottomPx > 14)) {
+            document.documentElement.classList.add('iphone-safearea-active');
+          } else {
+            document.documentElement.classList.remove('iphone-safearea-active');
           }
         } catch (e) {}
       }

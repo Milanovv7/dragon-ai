@@ -1466,12 +1466,18 @@
 
     html.iphone-keyboard-open .composer-dock {
       padding-bottom: 12px;
-      background: linear-gradient(
-        to top,
-        rgba(var(--bg-app-rgb), 0.96) 0%,
-        rgba(var(--bg-app-rgb), 0.65) 55%,
-        rgba(var(--bg-app-rgb), 0) 100%
-      );
+    }
+
+    html.iphone-keyboard-open .composer-dock::after {
+      content: "";
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--iphone-kb-offset, 0px);
+      background-color: var(--bg-app);
+      z-index: -1;
+      pointer-events: none;
     }
 
     html.iphone-keyboard-open .scroll-to-bottom-btn {
@@ -1542,11 +1548,11 @@
       padding: 6px;
       border-radius: 9999px;
       background-color: var(--bg-input);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow-sm);
-      transition: border-radius 0.18s ease, border-color 0.2s ease;
+      transition: border-radius 0.18s ease, border-color 0.2s ease, background-color 0.2s ease;
     }
 
     .pill-bar.is-multiline {
@@ -1623,8 +1629,8 @@
       height: 38px;
       border-radius: 9999px;
       background-color: var(--bg-input);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow-lg);
@@ -3555,14 +3561,16 @@
       if (setupGeminiKeyInput) {
         setupGeminiKeyInput.addEventListener('focus', function () {
           if (isIphoneDevice()) {
+            syncViewportHeight();
             setTimeout(syncViewportHeight, 60);
             setTimeout(syncViewportHeight, 240);
+            setTimeout(syncViewportHeight, 450);
           }
-          setTimeout(function () {
-            try {
-              setupGeminiKeyInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } catch (e) {}
-          }, 260);
+        });
+        setupGeminiKeyInput.addEventListener('input', function () {
+          if (isIphoneDevice()) {
+            syncViewportHeight();
+          }
         });
         setupGeminiKeyInput.addEventListener('blur', function () {
           if (isIphoneDevice()) {
@@ -3746,7 +3754,6 @@
 
         var touch = e.touches[0];
         var isOpen = sidebar.classList.contains('is-open');
-        if (!isOpen && touch.clientX > 42) return;
 
         swipeState.active = true;
         swipeState.startX = touch.clientX;
@@ -5520,12 +5527,17 @@
           var isSetupKeyFocused = document.activeElement === setupGeminiKeyInput;
           var setupCardEl = document.getElementById('apikey-setup-card');
           if ((kbHeight > 110 || isSetupKeyFocused) && setupCardEl && apiKeySetupScreen && !apiKeySetupScreen.classList.contains('hidden')) {
-            var effectiveKb = kbHeight > 110 ? kbHeight : Math.round(window.innerHeight * 0.38);
-            var visibleBottom = window.innerHeight - effectiveKb - 18;
+            if (apiKeySetupScreen.scrollTop > 0) {
+              apiKeySetupScreen.scrollTop = 0;
+            }
+            var effectiveKb = kbHeight > 110 ? kbHeight : Math.round(window.innerHeight * 0.42);
+            var visibleBottom = (vv.offsetTop + vv.height) - 18;
+            if (kbHeight <= 110) {
+              visibleBottom = window.innerHeight - effectiveKb - 18;
+            }
             var cardRect = setupCardEl.getBoundingClientRect();
-            var currentTransformMatch = (setupCardEl.style.transform || '').match(/translateY\(([-\d.]+)px\)/);
-            var currentShift = currentTransformMatch ? parseFloat(currentTransformMatch[1]) : 0;
-            var naturalBottom = cardRect.bottom - currentShift;
+            var prevLift = parseFloat(document.documentElement.style.getPropertyValue('--iphone-setup-kb-lift')) || 0;
+            var naturalBottom = cardRect.bottom + prevLift;
             var neededLift = Math.max(0, naturalBottom - visibleBottom);
             document.documentElement.classList.add('iphone-setup-kb-open');
             document.documentElement.style.setProperty('--iphone-setup-kb-lift', neededLift + 'px');

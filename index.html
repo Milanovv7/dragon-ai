@@ -2312,7 +2312,7 @@
                 type="text"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="Paste your Gemini API key (AIzaSy...)"
+                placeholder="Paste your Gemini API key (AQ... / AIza...)"
                 class="form-input"
                 style="padding: 13px 114px 13px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;"
               />
@@ -2752,7 +2752,7 @@
               id="input-api-key"
               type="password"
               autocomplete="off"
-              placeholder="AIzaSy... (required)"
+              placeholder="AQ... or AIza... (required)"
               class="form-input"
               style="padding-right: 64px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;"
             />
@@ -3754,7 +3754,7 @@
 
       function isValidGeminiApiKey(key) {
         var trimmed = String(key || '').trim();
-        return /^(AIza|AQ\.)[0-9A-Za-z._-]{25,}$/.test(trimmed);
+        return /^(AIza|AQ\.|EQ\.)[0-9A-Za-z._-]{20,}$/.test(trimmed);
       }
 
       function updateSetupSaveButtonState() {
@@ -5593,10 +5593,13 @@
         state.abortController = controller;
 
         try {
-          var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+          var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
           var response = await fetch(endpoint, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey
+            },
             body: JSON.stringify(payload),
             signal: controller ? controller.signal : undefined
           });
@@ -5604,6 +5607,18 @@
           var data = await response.json();
           if (!response.ok) {
             var errMsg = (data && data.error && data.error.message) || ('API Error (' + response.status + ')');
+            var errReason = '';
+            if (data && data.error && Array.isArray(data.error.details)) {
+              for (var d = 0; d < data.error.details.length; d++) {
+                if (data.error.details[d] && data.error.details[d].reason) {
+                  errReason = data.error.details[d].reason;
+                  break;
+                }
+              }
+            }
+            if (errReason === 'ACCESS_TOKEN_TYPE_UNSUPPORTED' || errMsg.indexOf('ACCESS_TOKEN_TYPE_UNSUPPORTED') !== -1) {
+              errMsg += '\n\nTip for AQ./EQ. keys: Make sure the key is copied completely with no spaces, was not renamed after creation, and if restricted in Google Cloud Console, is restricted to "Generative Language API" (not "Gemini API").';
+            }
             throw new Error(errMsg);
           }
 

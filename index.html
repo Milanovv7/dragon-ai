@@ -613,6 +613,15 @@
       transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    @media (max-width: 768px) {
+      .sidebar {
+        transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .sidebar-backdrop {
+        transition: opacity 0.48s ease;
+      }
+    }
+
     .sidebar.is-open {
       transform: translateX(0);
     }
@@ -1201,6 +1210,11 @@
       overflow-y: auto;
       padding: calc(64px + var(--safe-top)) 16px calc(92px + var(--safe-bottom));
       scroll-behavior: smooth;
+      transition: padding-bottom 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.iphone-keyboard-open.has-active-messages .messages-viewport {
+      padding-bottom: calc(104px + var(--iphone-kb-offset, 0px));
     }
 
     .messages-container {
@@ -1491,6 +1505,12 @@
 
     html.iphone-keyboard-open .scroll-to-bottom-btn {
       bottom: calc(82px + var(--iphone-kb-offset, 0px));
+    }
+
+    html.is-typing-message .scroll-to-bottom-btn {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateX(-50%) translateY(14px) scale(0.88) !important;
     }
 
     .composer-inner {
@@ -5042,6 +5062,7 @@
       function renderActiveChat() {
         var chat = getActiveChat();
         var hasMessages = chat && Array.isArray(chat.messages) && chat.messages.length > 0;
+        document.documentElement.classList.toggle('has-active-messages', Boolean(hasMessages));
 
         if (!hasMessages) {
           if (emptyStateEl) emptyStateEl.classList.remove('hidden');
@@ -5077,7 +5098,9 @@
 
       function updateScrollBottomButton() {
         if (!btnScrollBottom || !messagesViewport) return;
-        if (!state.settings.showScrollArrow) {
+        var isTyping = document.documentElement.classList.contains('is-typing-message') ||
+          (chatInputEl && document.activeElement === chatInputEl);
+        if (!state.settings.showScrollArrow || isTyping) {
           btnScrollBottom.classList.remove('is-visible');
           return;
         }
@@ -5202,8 +5225,13 @@
 
       if (chatInputEl) {
         chatInputEl.addEventListener('input', function () {
+          document.documentElement.classList.add('is-typing-message');
+          updateScrollBottomButton();
           autoResizeTextarea();
           updateSendButtonState();
+          if (isIphoneDevice()) {
+            syncViewportHeight();
+          }
         });
 
         chatInputEl.addEventListener('keydown', function (e) {
@@ -5216,19 +5244,35 @@
         });
 
         chatInputEl.addEventListener('focus', function () {
+          document.documentElement.classList.add('is-typing-message');
+          updateScrollBottomButton();
           if (isIphoneDevice()) {
-            setTimeout(syncViewportHeight, 60);
-            setTimeout(syncViewportHeight, 220);
+            syncViewportHeight();
+            setTimeout(syncViewportHeight, 50);
+            setTimeout(syncViewportHeight, 180);
+            setTimeout(syncViewportHeight, 360);
+            setTimeout(syncViewportHeight, 600);
           }
         });
 
         chatInputEl.addEventListener('blur', function () {
+          document.documentElement.classList.remove('is-typing-message');
+          updateScrollBottomButton();
           if (isIphoneDevice()) {
+            var hadActiveMessages = document.documentElement.classList.contains('has-active-messages');
             setTimeout(function () {
               document.documentElement.classList.remove('iphone-keyboard-open');
               document.documentElement.style.setProperty('--iphone-kb-offset', '0px');
               if (composerDockEl) composerDockEl.style.bottom = '0px';
               syncViewportHeight();
+              if (hadActiveMessages && messagesViewport) {
+                requestAnimationFrame(function () {
+                  messagesViewport.scrollTo({
+                    top: messagesViewport.scrollHeight,
+                    behavior: 'smooth'
+                  });
+                });
+              }
             }, 90);
           }
         });
@@ -5246,6 +5290,7 @@
           'If the user asks about Dragon, Dragon LLC, its leadership, its history, or its apps/websites, share accurate, engaging details based on the following official history:\n' +
           '- **Founder & CEO:** Matej Milanov (Матеј Миланов in Macedonian) is the founder and CEO of Dragon LLC.\n' +
           '- **Dragon (also known as Dragon LLC):** A Macedonian software brand, founded on December 20, 2025. Official website: https://milanovv7.github.io/dragon/\n' +
+          '- **Dragonwave:** The signature visual aesthetic created and used by Dragon LLC across its software. It features glassmorphism, layered transparency effects, and fluid animations.\n' +
           '- **DragonWeb:** It all began with a browser called DragonWeb, available for Windows, macOS, Linux, and ChromeOS. Unfortunately, the browser temporarily stopped receiving updates as the brand is focusing on other apps as well as a successor for DragonWeb.\n' +
           '- **DragonChat:** An app that came out in January 2026, which almost immediately got discontinued because of ridiculous bugs and because it simply couldn’t compete with other chatting apps.\n' +
           '- **Dragon Cookbook:** A cooking app released in October 2026 as a digital cookbook for storing recipes. It features a user-friendly design and helpful tools like a spinning wheel for when you can’t decide what you want to cook.\n' +
@@ -5397,7 +5442,10 @@
         updateSendButtonState();
         syncStateToStorage();
         renderChatList();
+        var prevScrollTop = messagesViewport ? messagesViewport.scrollTop : 0;
         renderActiveChat();
+        if (messagesViewport) messagesViewport.scrollTop = prevScrollTop;
+        updateScrollBottomButton();
 
         var contents = [];
         for (var i = 0; i < chat.messages.length - 1; i++) {
@@ -5475,7 +5523,10 @@
           state.abortController = null;
           syncStateToStorage();
           renderChatList();
+          var savedScrollTop = messagesViewport ? messagesViewport.scrollTop : 0;
           renderActiveChat();
+          if (messagesViewport) messagesViewport.scrollTop = savedScrollTop;
+          updateScrollBottomButton();
           updateSendButtonState();
         }
       }
@@ -5727,12 +5778,17 @@
         document.documentElement.style.height = h + 'px';
         document.body.style.height = h + 'px';
 
-        // On iPhone, lift the floating message bar cleanly above the keyboard into the middle/lower-middle area
-        if (isIphoneDevice() && vv) {
-          var kbHeight = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
-          var isInputFocused = document.activeElement === chatInputEl;
-          if (kbHeight > 110 || isInputFocused) {
-            var liftPx = kbHeight > 110 ? kbHeight : Math.round(window.innerHeight * 0.36);
+        // On iPhone, lift the floating message bar cleanly above the keyboard ONLY while typing/focused
+        if (isIphoneDevice()) {
+          var layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
+          var vvHeight = vv ? vv.height : window.innerHeight;
+          var vvOffsetTop = vv ? vv.offsetTop : 0;
+          var kbHeight = Math.max(0, layoutHeight - (vvHeight + vvOffsetTop));
+          var isInputFocused = document.activeElement === chatInputEl &&
+            !appShell.classList.contains('hidden');
+
+          if (isInputFocused || (kbHeight > 120 && document.documentElement.classList.contains('is-typing-message'))) {
+            var liftPx = kbHeight > 120 ? kbHeight : Math.round(Math.max(layoutHeight, 667) * 0.39);
             document.documentElement.classList.add('iphone-keyboard-open');
             document.documentElement.style.setProperty('--iphone-kb-offset', liftPx + 'px');
             if (composerDockEl) {
@@ -5740,6 +5796,7 @@
             }
           } else {
             document.documentElement.classList.remove('iphone-keyboard-open');
+            document.documentElement.classList.remove('is-typing-message');
             document.documentElement.style.setProperty('--iphone-kb-offset', '0px');
             if (composerDockEl) {
               composerDockEl.style.bottom = '0px';
@@ -5748,14 +5805,14 @@
 
           var isSetupKeyFocused = document.activeElement === setupGeminiKeyInput;
           var setupCardEl = document.getElementById('apikey-setup-card');
-          if ((kbHeight > 110 || isSetupKeyFocused) && setupCardEl && apiKeySetupScreen && !apiKeySetupScreen.classList.contains('hidden')) {
+          if ((isSetupKeyFocused || (kbHeight > 120 && isSetupKeyFocused)) && setupCardEl && apiKeySetupScreen && !apiKeySetupScreen.classList.contains('hidden')) {
             if (apiKeySetupScreen.scrollTop > 0) {
               apiKeySetupScreen.scrollTop = 0;
             }
-            var effectiveKb = kbHeight > 110 ? kbHeight : Math.round(window.innerHeight * 0.42);
-            var visibleBottom = (vv.offsetTop + vv.height) - 18;
-            if (kbHeight <= 110) {
-              visibleBottom = window.innerHeight - effectiveKb - 18;
+            var effectiveKb = kbHeight > 120 ? kbHeight : Math.round(Math.max(layoutHeight, 667) * 0.42);
+            var visibleBottom = vv ? ((vv.offsetTop + vv.height) - 18) : (window.innerHeight - effectiveKb - 18);
+            if (kbHeight <= 120) {
+              visibleBottom = Math.max(layoutHeight, window.innerHeight) - effectiveKb - 18;
             }
             var cardRect = setupCardEl.getBoundingClientRect();
             var prevLift = parseFloat(document.documentElement.style.getPropertyValue('--iphone-setup-kb-lift')) || 0;

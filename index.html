@@ -5592,9 +5592,9 @@
         var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         state.abortController = controller;
 
-        try {
-          var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-          var response = await fetch(endpoint, {
+        async function callGeminiModel(modelId) {
+          var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelId + ':generateContent';
+          var res = await fetch(endpoint, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -5603,8 +5603,23 @@
             body: JSON.stringify(payload),
             signal: controller ? controller.signal : undefined
           });
+          var json = await res.json();
+          return { response: res, data: json };
+        }
 
-          var data = await response.json();
+        try {
+          var result = await callGeminiModel('gemini-3.5-flash-lite');
+          var response = result.response;
+          var data = result.data;
+
+          if (!response.ok && (response.status === 404 || response.status === 400)) {
+            var fallbackResult = await callGeminiModel('gemini-2.5-flash');
+            if (fallbackResult.response.ok) {
+              response = fallbackResult.response;
+              data = fallbackResult.data;
+            }
+          }
+
           if (!response.ok) {
             var errMsg = (data && data.error && data.error.message) || ('API Error (' + response.status + ')');
             var errReason = '';

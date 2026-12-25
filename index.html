@@ -2371,6 +2371,40 @@
       padding-top: calc(74px + var(--safe-top));
       padding-bottom: max(28px, var(--safe-bottom));
     }
+
+    /* =========================================================================
+       12. ANDROID-ONLY SOLID UI & ROUNDED SIDEBAR
+       ========================================================================= */
+    html.is-android .sidebar {
+      background-color: var(--bg-sidebar) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-top-right-radius: 24px;
+      border-bottom-right-radius: 24px;
+      overflow: hidden;
+    }
+
+    html.is-android .sidebar-backdrop {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    html.is-android .scroll-to-bottom-btn {
+      background-color: var(--bg-card) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    html.is-android .composer-dock {
+      background: var(--bg-app) !important;
+      border-top: 1px solid var(--border-subtle) !important;
+    }
+
+    html.is-android .pill-bar {
+      background-color: var(--bg-elevated) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
   </style>
 </head>
 <body>
@@ -3243,6 +3277,14 @@
         document.documentElement.classList.add('is-iphone');
       }
 
+      function isAndroidDevice() {
+        return /Android/i.test(navigator.userAgent || '');
+      }
+
+      if (isAndroidDevice()) {
+        document.documentElement.classList.add('is-android');
+      }
+
       function isStandalonePwa() {
         return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
           window.navigator.standalone === true;
@@ -3812,6 +3854,9 @@
       }
 
       function closeSidebar(hapticStyle) {
+        if (isIphoneDevice() && sidebarSearchInput && document.activeElement === sidebarSearchInput) {
+          sidebarSearchInput.blur();
+        }
         if (isDesktop()) appShell.classList.remove('desktop-sidebar-open');
         else {
           var wasOpen = sidebar.classList.contains('is-open');
@@ -4141,7 +4186,7 @@
             renBtn.onclick = function (ev) { openRenameChat(ch.id, ev); };
             var delBtn = document.createElement('button');
             delBtn.type = 'button'; delBtn.className = 'chat-del-btn btn-spring hover-danger';
-            delBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+            delBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>';
             delBtn.onclick = function (ev) { deleteChat(ch.id, ev); };
             actions.appendChild(renBtn); actions.appendChild(delBtn);
             row.appendChild(content); row.appendChild(actions);
@@ -4597,8 +4642,8 @@
           });
         }
         try {
-          var res = await callGemini('gemini-2.5-flash');
-          if (!res.ok) res = await callGemini('gemini-2.0-flash');
+          var res = await callGemini('gemini-3.8-flash');
+          if (!res.ok) res = await callGemini('gemini-2.5-flash');
           if (!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
           var reader = res.body.getReader();
           var decoder = new TextDecoder('utf-8');
@@ -4754,7 +4799,8 @@
           window.scrollTo(0, 0);
           var kb = vv ? Math.max(0, fullH - vv.height - vv.offsetTop) : 0;
           var isFocused = document.activeElement === chatInputEl;
-          var open = isFocused || kb > 90;
+          var isSearchFocused = document.activeElement === sidebarSearchInput;
+          var open = !isSearchFocused && (isFocused || kb > 90);
           var effectiveKb = open ? (kb > 90 ? kb : 0) : 0;
           document.documentElement.classList.toggle('iphone-keyboard-open', open);
           document.documentElement.style.setProperty('--iphone-kb-offset', effectiveKb + 'px');

@@ -4574,7 +4574,21 @@
           else appendCodeBlock(container, kind, m[2]);
           last = re.lastIndex;
         }
-        if (last < rawText.length) renderMarkdownSegment(container, rawText.slice(last));
+        var remainder = rawText.slice(last);
+        if (msgObj && msgObj.isStreaming) {
+          var activeMode = (getActiveChat() && getActiveChat().mode) || state.mode;
+          var openBlockRe = /```(quiz|flashcards|dragonbuild|build|html)?[ \t]*(?:\r?\n[\s\S]*)?$/i;
+          var openMatch = openBlockRe.exec(remainder);
+          if (openMatch && (activeMode === 'learn' || activeMode === 'build')) {
+            if (openMatch.index > 0) renderMarkdownSegment(container, remainder.slice(0, openMatch.index));
+            var statusEl = document.createElement('p');
+            statusEl.style.cssText = 'color:var(--text-muted);font-style:italic;margin-top:8px;';
+            statusEl.textContent = activeMode === 'build' ? 'Generating code…' : 'Generating…';
+            container.appendChild(statusEl);
+            return;
+          }
+        }
+        if (remainder) renderMarkdownSegment(container, remainder);
       }
 
       function renderActiveChat() {

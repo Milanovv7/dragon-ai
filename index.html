@@ -1648,6 +1648,12 @@
                 padding-right 0.24s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
+        html.is-iphone .composer-dock {
+            padding-left: var(--iphone-safe-bottom-px, var(--safe-bottom));
+            padding-right: var(--iphone-safe-bottom-px, var(--safe-bottom));
+            padding-bottom: max(12px, var(--iphone-safe-bottom-px, var(--safe-bottom)));
+        }
+
         html.iphone-safearea-active:not(.iphone-keyboard-open) .composer-dock {
             padding-left: var(--iphone-safe-bottom-px, var(--safe-bottom));
             padding-right: var(--iphone-safe-bottom-px, var(--safe-bottom));
@@ -3197,14 +3203,12 @@
             <div class="composer-dock">
                 <div class="composer-inner">
                     <div id="build-mode-switcher-wrap" class="build-mode-switcher-wrap hidden">
-                        <div id="build-mode-switcher" class="build-mode-switcher" role="tablist"
-                            aria-label="DragonAI Build mode">
+                        <div id="build-mode-switcher" class="build-mode-switcher" role="tablist" aria-label="DragonAI Build mode">
                             <div id="build-mode-highlight" class="build-mode-highlight" aria-hidden="true"></div>
                             <button type="button" class="build-mode-opt is-active" data-build-mode="standard"
                                 onclick="window.DragonApp && window.DragonApp.setBuildSubMode('standard')">Standard</button>
                             <button type="button" class="build-mode-opt" data-build-mode="mobile-app"
-                                onclick="window.DragonApp && window.DragonApp.setBuildSubMode('mobile-app')">Mobile
-                                app</button>
+                                onclick="window.DragonApp && window.DragonApp.setBuildSubMode('mobile-app')">Mobile app</button>
                             <button type="button" class="build-mode-opt" data-build-mode="website"
                                 onclick="window.DragonApp && window.DragonApp.setBuildSubMode('website')">Website</button>
                         </div>
@@ -3337,12 +3341,12 @@
                 <button id="btn-close-settings" type="button"
                     onclick="window.DragonApp && window.DragonApp.closeSettings()" aria-label="Close settings"
                     class="icon-btn btn-spring hover-elevate">
-                    <svg id="icon-close-settings-x" class="hidden" width="20" height="20" fill="none"
-                        stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg id="icon-close-settings-x" class="hidden" width="20" height="20" fill="none" stroke="currentColor"
+                        stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
-                    <svg id="icon-close-settings-check" width="20" height="20" fill="none" stroke="currentColor"
-                        stroke-width="2.4" viewBox="0 0 24 24">
+                    <svg id="icon-close-settings-check" width="20" height="20" fill="none"
+                        stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                     </svg>
                 </button>
